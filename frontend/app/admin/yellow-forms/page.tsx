@@ -81,16 +81,16 @@ export default async function YellowFormsHubPage() {
               {yellowForms?.map((yf) => {
                 const profile = yf.profiles as any;
                 const event = yf.events as any;
-                if (!profile || !event) return null;
+                if (!profile) return null;
 
                 return (
                   <tr key={yf.id} className="hover:bg-bg/40 transition-colors">
                     <td className="py-4 font-semibold">{profile.full_name}</td>
                     <td className="py-4 text-muted font-mono">{profile.reg_no || "N/A"}</td>
-                    <td className="py-4 font-semibold text-muted">{event.title}</td>
+                    <td className="py-4 font-semibold text-muted">{event?.title ?? <span className="italic text-muted/50">General / No Event</span>}</td>
                     <td className="py-4">
                       <div className="flex flex-wrap gap-1">
-                        {yf.periods.map((p: string) => (
+                        {(yf.periods ?? []).map((p: string) => (
                           <span key={p} className="text-[10px] px-2 py-0.5 rounded bg-gold/10 text-gold border border-gold/20 font-mono">
                             {p}
                           </span>

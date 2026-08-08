@@ -75,7 +75,7 @@ export function OfficeBearerCard({ leader, index }: Props) {
   const handleMouseLeave = useCallback(() => {
     setTilt({ x: 0, y: 0 });
     setIsHovered(false);
-    setRevealed(false); // Automatically revert the signature state when moving away
+    // Do NOT reset revealed — user's click-toggle should persist until next click
   }, []);
 
   // ── Signature reveal: toggle on click (desktop) or tap (mobile) ───────

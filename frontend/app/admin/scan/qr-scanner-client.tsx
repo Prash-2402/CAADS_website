@@ -21,7 +21,11 @@ export default function QrScannerClient({ events }: QrScannerClientProps) {
   // Cleanup scanner on unmount
   useEffect(() => {
     return () => {
-      stopScanner();
+      // Capture ref value at effect-creation time to avoid stale closure
+      const scanner = scannerRef.current;
+      if (scanner && scanner.isScanning) {
+        scanner.stop().catch(() => {});
+      }
     };
   }, []);
 
@@ -233,7 +237,11 @@ export default function QrScannerClient({ events }: QrScannerClientProps) {
               </h4>
               <p className="font-body text-sm text-muted">{scanResult.message}</p>
               <button
-                onClick={startScanner}
+                onClick={() => {
+                  setScanResult(null);
+                  // Small timeout to let React re-render clear state before re-scanning
+                  setTimeout(() => startScanner(), 100);
+                }}
                 className="mt-2 text-xs font-semibold underline flex items-center gap-1 hover:text-ivory transition-colors"
               >
                 <RefreshCw size={12} /> Scan Next Attendee

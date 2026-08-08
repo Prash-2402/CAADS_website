@@ -30,8 +30,8 @@ export default async function AdminPage() {
       name: "Total Events",
       value: eventsCount || 0,
       icon: Calendar,
-      iconClass: "text-blue-400 bg-blue-500/10",
-      borderClass: "border-blue-500/20",
+      iconClass: "text-gold bg-gold/10",
+      borderClass: "border-gold/30",
     },
     {
       name: "Event Registrations",

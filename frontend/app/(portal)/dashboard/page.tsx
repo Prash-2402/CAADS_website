@@ -63,8 +63,8 @@ export default async function DashboardPage() {
 
         <div className="space-y-4">
           {registrations?.map((reg) => {
-            // @ts-ignore
-            const event = reg.events as any;
+            // Cast to unknown first to avoid type error from Supabase nested type inference
+            const event = reg.events as unknown as { id: string; title: string; date: string; time: string | null; venue: string | null } | null;
             if (!event) return null;
             
             const eventDate = parseISO(event.date);
@@ -107,7 +107,7 @@ export default async function DashboardPage() {
                       <XCircle size={14} /> Absent
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-semibold">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold/10 text-gold border border-gold/30 text-xs font-semibold">
                       Registered
                     </span>
                   )}
