@@ -166,12 +166,14 @@ export default async function VolunteerPortalPage() {
                   <AssignmentActions
                     eventId={event.id}
                     currentStatus={assignment.status as any}
+                    eventDate={event.date}
                   />
                 ) : (
                   // General duty: use id-based component
                   <GeneralAssignmentActions
                     assignmentId={assignment.id}
                     currentStatus={assignment.status as any}
+                    assignmentDate={assignment.assignment_date ?? null}
                   />
                 )}
               </div>

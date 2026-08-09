@@ -42,7 +42,7 @@ export async function releaseVolunteerAssignmentAction(eventId: string) {
 
   const { error: updateErr } = await supabase
     .from("volunteer_assignments")
-    .update({ status: "completed" as any })
+    .update({ status: "completed" })
     .eq("event_id", eventId)
     .eq("user_id", profile.id);
 
@@ -97,6 +97,7 @@ export async function updateGeneralAssignmentStatusAction(
 
 /**
  * Mark a general duty assignment as completed by assignment row id.
+ * Server-side guard: rejects if today (IST) is before the assignment_date.
  */
 export async function releaseGeneralAssignmentAction(assignmentId: string) {
   const profile = await getProfile();
@@ -107,9 +108,29 @@ export async function releaseGeneralAssignmentAction(assignmentId: string) {
 
   const supabase = createClient();
 
+  // Fetch assignment to check date and ownership
+  const { data: assignment } = await supabase
+    .from("volunteer_assignments")
+    .select("id, assignment_date, user_id")
+    .eq("id", assignmentId)
+    .eq("user_id", profile.id)
+    .single();
+
+  if (!assignment) {
+    return { error: "Assignment not found." };
+  }
+
+  // Date guard: cannot mark done before the assignment date
+  if (assignment.assignment_date) {
+    const todayIST = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+    if (todayIST < assignment.assignment_date) {
+      return { error: "Cannot mark duty as done before the assignment date." };
+    }
+  }
+
   const { error } = await supabase
     .from("volunteer_assignments")
-    .update({ status: "completed" as any })
+    .update({ status: "completed" })
     .eq("id", assignmentId)
     .eq("user_id", profile.id);
 

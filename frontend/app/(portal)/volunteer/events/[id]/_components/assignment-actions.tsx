@@ -6,14 +6,20 @@ import { CheckCircle2, XCircle, LogOut, Loader2 } from "lucide-react";
 
 export function AssignmentActions({ 
   eventId, 
-  currentStatus 
+  currentStatus,
+  eventDate,
 }: { 
   eventId: string; 
-  currentStatus: "invited" | "accepted" | "declined" | "completed"
+  currentStatus: "invited" | "accepted" | "declined" | "completed";
+  eventDate?: string | null; // "YYYY-MM-DD" — complete button locked until this date
 }) {
   // useTransition integrates with Next.js RSC — the revalidatePath in the server action
   // automatically refreshes the page data without a separate router.refresh() call.
   const [isPending, startTransition] = useTransition();
+
+  // Today in IST as "YYYY-MM-DD" for comparison
+  const todayIST = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const canMarkDone = !eventDate || todayIST >= eventDate;
   const [error, setError] = [
     null as string | null,
     (_: string | null) => {},
@@ -98,7 +104,7 @@ export function AssignmentActions({
               </p>
             </div>
             
-            {currentStatus === "accepted" && (
+            {currentStatus === "accepted" && canMarkDone && (
               <button
                 onClick={handleRelease}
                 disabled={isPending}
@@ -107,6 +113,11 @@ export function AssignmentActions({
                 {isPending ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />}
                 {isPending ? "Releasing..." : "Free / Complete Duty (Work Done)"}
               </button>
+            )}
+            {currentStatus === "accepted" && !canMarkDone && eventDate && (
+              <span className="text-xs text-muted/60 italic">
+                Available from {new Date(eventDate + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+              </span>
             )}
           </div>
 

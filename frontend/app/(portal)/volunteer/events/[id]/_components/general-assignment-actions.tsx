@@ -7,11 +7,17 @@ import { CheckCircle2, XCircle, LogOut, Loader2 } from "lucide-react";
 export function GeneralAssignmentActions({
   assignmentId,
   currentStatus,
+  assignmentDate,
 }: {
   assignmentId: string;
   currentStatus: "invited" | "accepted" | "declined" | "completed";
+  assignmentDate?: string | null; // "YYYY-MM-DD" — Mark Done only available on/after this date
 }) {
   const [isPending, startTransition] = useTransition();
+
+  // Today in IST as "YYYY-MM-DD" for comparison
+  const todayIST = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const canMarkDone = !assignmentDate || todayIST >= assignmentDate;
 
   function handleAction(status: "accepted" | "declined") {
     startTransition(async () => {
@@ -74,7 +80,7 @@ export function GeneralAssignmentActions({
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          {currentStatus === "accepted" && (
+          {currentStatus === "accepted" && canMarkDone && (
             <button
               onClick={handleRelease}
               disabled={isPending}
@@ -83,6 +89,11 @@ export function GeneralAssignmentActions({
               {isPending ? <Loader2 size={12} className="animate-spin" /> : <LogOut size={12} />}
               {isPending ? "Releasing..." : "Mark Done"}
             </button>
+          )}
+          {currentStatus === "accepted" && !canMarkDone && assignmentDate && (
+            <span className="text-xs text-muted/60 italic">
+              Available from {new Date(assignmentDate + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+            </span>
           )}
           <button
             onClick={() => handleAction(currentStatus === "accepted" ? "declined" : "accepted")}
