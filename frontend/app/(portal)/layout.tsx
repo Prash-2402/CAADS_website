@@ -41,27 +41,32 @@ export default async function PortalLayout({
           </div>
 
           <nav className="space-y-1">
-            <div className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 mt-6">
-              My Portal
-            </div>
-            <Link 
-              href="/dashboard"
-              className="flex items-center gap-3 px-3 py-2 rounded-lg text-ivory hover:bg-gold/10 hover:text-gold transition-colors font-body text-sm"
-            >
-              <LayoutDashboard size={18} />
-              My Overview
-            </Link>
-            <Link 
-              href="/dashboard/profile"
-              className="flex items-center gap-3 px-3 py-2 rounded-lg text-ivory hover:bg-gold/10 hover:text-gold transition-colors font-body text-sm"
-            >
-              <QrCode size={18} />
-              My ID & Profile
-            </Link>
+            {/* Students only — volunteers/leaders don't need the student dashboard */}
+            {!isVolunteer && (
+              <>
+                <div className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 mt-6">
+                  My Portal
+                </div>
+                <Link 
+                  href="/dashboard"
+                  className="flex items-center gap-3 px-3 py-2 rounded-lg text-ivory hover:bg-gold/10 hover:text-gold transition-colors font-body text-sm"
+                >
+                  <LayoutDashboard size={18} />
+                  My Overview
+                </Link>
+                <Link 
+                  href="/dashboard/profile"
+                  className="flex items-center gap-3 px-3 py-2 rounded-lg text-ivory hover:bg-gold/10 hover:text-gold transition-colors font-body text-sm"
+                >
+                  <QrCode size={18} />
+                  My ID & Profile
+                </Link>
+              </>
+            )}
 
             {isVolunteer && (
               <>
-                <div className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 mt-8">
+                <div className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 mt-6">
                   Volunteer Portal
                 </div>
                 <Link 

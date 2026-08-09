@@ -14,6 +14,11 @@ export default async function DashboardPage() {
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
+  // Volunteers and above have their own portal — send them there
+  if (["volunteer", "core_team", "admin"].includes(profile.role)) {
+    redirect("/volunteer");
+  }
+
   const supabase = createClient();
 
   // Fetch registrations with event details and attendance status
