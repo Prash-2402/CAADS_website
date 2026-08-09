@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { createGeneralAssignment } from "../actions";
-import { UserPlus, Zap, X } from "lucide-react";
+import { UserPlus, Zap, X, Loader2 } from "lucide-react";
 
 type EventItem   = { id: string; title: string; date: string };
 type ProfileItem = { id: string; full_name: string; reg_no: string | null; role: string };
@@ -15,7 +14,6 @@ export function GeneralAssignmentForm({
   profiles: ProfileItem[];
   events: EventItem[];
 }) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -62,7 +60,7 @@ export function GeneralAssignmentForm({
       if (result.success) {
         setSuccess("Assignment created successfully!");
         reset();
-        router.refresh();
+        // revalidatePath in server action handles the page refresh automatically
       } else {
         setError(result.error || "Failed to create assignment.");
       }
@@ -232,7 +230,9 @@ export function GeneralAssignmentForm({
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gold text-bg font-semibold text-sm hover:bg-gold-bright transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <UserPlus size={16} />
-            {isPending ? "Creating..." : "Create Assignment"}
+              {isPending ? (
+                <span className="flex items-center gap-2"><Loader2 size={14} className="animate-spin" />Creating...</span>
+              ) : "Create Assignment"}
           </button>
           <button
             type="button"

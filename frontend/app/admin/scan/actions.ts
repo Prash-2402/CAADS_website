@@ -13,6 +13,8 @@ async function checkLeader() {
   }
 }
 
+// Returns the profile if authorized, throws if not.
+// Callers can reuse the returned profile instead of making another auth call.
 async function checkStaffOrLeader() {
   const profile = await getProfile();
   if (!profile) {
@@ -23,6 +25,7 @@ async function checkStaffOrLeader() {
   if (!isAuthorized) {
     throw new Error("Unauthorized: Staff or Leader access required");
   }
+  return profile; // Return so callers don't need a second auth lookup
 }
 
 /**
@@ -32,11 +35,9 @@ async function checkStaffOrLeader() {
  */
 export async function processScan(eventId: string, qrContent: string) {
   try {
-    await checkStaffOrLeader();
+    // checkStaffOrLeader returns the leader's profile — reuse it, no second auth call
+    const leader = await checkStaffOrLeader();
     const supabase = createClient();
-    const {
-      data: { user: leader },
-    } = await supabase.auth.getUser();
 
     // Check if the QR code is a personal badge URL
     const match = qrContent.match(/\/id\/([a-f0-9-]{36})\/([a-f0-9-]{36})/i);
@@ -113,13 +114,15 @@ export async function processScan(eventId: string, qrContent: string) {
 export async function claimEventAttendance(eventId: string, qrSecret: string) {
   try {
     const supabase = createClient();
+    // getSession() decodes JWT locally — no network call unlike getUser()
     const {
-      data: { user },
-    } = await supabase.auth.getUser();
+      data: { session },
+    } = await supabase.auth.getSession();
 
-    if (!user) {
+    if (!session?.user) {
       return { success: false, error: "Authentication required" };
     }
+    const user = session.user;
 
     const { data: event, error: eventErr } = await supabase
       .from("events")
@@ -202,11 +205,13 @@ export async function claimEventAttendance(eventId: string, qrSecret: string) {
 export async function submitSelfClaim(eventId: string) {
   try {
     const supabase = createClient();
+    // getSession() decodes JWT locally — no network call unlike getUser()
     const {
-      data: { user },
-    } = await supabase.auth.getUser();
+      data: { session },
+    } = await supabase.auth.getSession();
 
-    if (!user) return { success: false, error: "Authentication required" };
+    if (!session?.user) return { success: false, error: "Authentication required" };
+    const user = session.user;
 
     const rateCheck = await enforceRateLimit({
       action: "attendance_self_claim",

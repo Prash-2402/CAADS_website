@@ -25,8 +25,9 @@ export async function submitYellowFormRequest(rawData: { eventId: string; period
   try {
     const supabase = createClient();
     const {
-      data: { user },
-    } = await supabase.auth.getUser();
+      data: { session },
+    } = await supabase.auth.getSession();
+    const user = session?.user;
 
     if (!user) return { success: false, error: "Authentication required" };
 
@@ -69,8 +70,9 @@ export async function approveYellowForm(id: string) {
     await checkLeader();
     const supabase = createClient();
     const {
-      data: { user },
-    } = await supabase.auth.getUser();
+      data: { session },
+    } = await supabase.auth.getSession();
+    const user = session?.user;
 
     const { error } = await supabase
       .from("yellow_forms")

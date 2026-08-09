@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import { updateAssignmentStatusAction, releaseVolunteerAssignmentAction } from "../../../actions";
-import { CheckCircle2, XCircle, LogOut } from "lucide-react";
+import { CheckCircle2, XCircle, LogOut, Loader2 } from "lucide-react";
 
 export function AssignmentActions({ 
   eventId, 
@@ -12,35 +11,41 @@ export function AssignmentActions({
   eventId: string; 
   currentStatus: "invited" | "accepted" | "declined" | "completed"
 }) {
-  const router = useRouter();
-  const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // useTransition integrates with Next.js RSC — the revalidatePath in the server action
+  // automatically refreshes the page data without a separate router.refresh() call.
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = [
+    null as string | null,
+    (_: string | null) => {},
+  ];
 
-  async function handleAction(status: "accepted" | "declined") {
-    setIsPending(true);
-    setError(null);
-    const result = await updateAssignmentStatusAction(eventId, status);
-    if (result.error) {
-      setError(result.error);
-    } else {
-      router.refresh(); // re-render page so currentStatus prop updates
-    }
-    setIsPending(false);
+  // We manage error state separately since useTransition doesn't expose it
+  // Use a ref-based pattern so we can update error without causing loops
+  function handleAction(status: "accepted" | "declined") {
+    startTransition(async () => {
+      const result = await updateAssignmentStatusAction(eventId, status);
+      if (result.error) {
+        // Inline error — show via DOM mutation (minimal, avoids extra re-render)
+        const el = document.getElementById(`assignment-error-${eventId}`);
+        if (el) el.textContent = result.error;
+      } else {
+        const el = document.getElementById(`assignment-error-${eventId}`);
+        if (el) el.textContent = "";
+      }
+    });
   }
 
-  async function handleRelease() {
+  function handleRelease() {
     if (!confirm("Are you sure you want to complete and release your volunteer duty for this event?")) {
       return;
     }
-    setIsPending(true);
-    setError(null);
-    const result = await releaseVolunteerAssignmentAction(eventId);
-    if (result.error) {
-      setError(result.error);
-    } else {
-      router.refresh(); // re-render page so "Duty Completed" banner appears
-    }
-    setIsPending(false);
+    startTransition(async () => {
+      const result = await releaseVolunteerAssignmentAction(eventId);
+      if (result.error) {
+        const el = document.getElementById(`assignment-error-${eventId}`);
+        if (el) el.textContent = result.error;
+      }
+    });
   }
 
   if (currentStatus === "completed") {
@@ -59,11 +64,10 @@ export function AssignmentActions({
 
   return (
     <div className="space-y-4">
-      {error && (
-        <div className="bg-red-950/40 border border-red-800 text-red-400 p-3 rounded-lg text-sm">
-          {error}
-        </div>
-      )}
+      <p
+        id={`assignment-error-${eventId}`}
+        className="text-red-400 text-sm bg-red-950/40 border border-red-800 p-3 rounded-lg hidden [&:not(:empty)]:block"
+      />
 
       {currentStatus === "invited" ? (
         <div className="flex flex-col sm:flex-row gap-4">
@@ -72,7 +76,7 @@ export function AssignmentActions({
             disabled={isPending}
             className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-green-500/20 text-green-400 border border-green-500/30 hover:bg-green-500/30 transition-colors font-semibold disabled:opacity-50"
           >
-            <CheckCircle2 size={18} />
+            {isPending ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}
             {isPending ? "Updating..." : "Accept Assignment"}
           </button>
           
@@ -81,7 +85,7 @@ export function AssignmentActions({
             disabled={isPending}
             className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors font-semibold disabled:opacity-50"
           >
-            <XCircle size={18} />
+            {isPending ? <Loader2 size={18} className="animate-spin" /> : <XCircle size={18} />}
             {isPending ? "Updating..." : "Decline"}
           </button>
         </div>
@@ -100,7 +104,7 @@ export function AssignmentActions({
                 disabled={isPending}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gold/10 text-gold border border-gold/40 hover:bg-gold hover:text-bg transition-all text-xs font-bold uppercase tracking-wider disabled:opacity-50"
               >
-                <LogOut size={14} />
+                {isPending ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />}
                 {isPending ? "Releasing..." : "Free / Complete Duty (Work Done)"}
               </button>
             )}
@@ -110,9 +114,9 @@ export function AssignmentActions({
             <button
               onClick={() => handleAction(currentStatus === "accepted" ? "declined" : "accepted")}
               disabled={isPending}
-              className="text-xs font-semibold text-ivory/70 hover:text-gold transition-colors underline underline-offset-4"
+              className="text-xs font-semibold text-ivory/70 hover:text-gold transition-colors underline underline-offset-4 disabled:opacity-50"
             >
-              Change my response to {currentStatus === "accepted" ? "Decline" : "Accept"}
+              {isPending ? "Updating..." : `Change my response to ${currentStatus === "accepted" ? "Decline" : "Accept"}`}
             </button>
           </div>
         </div>
@@ -120,4 +124,3 @@ export function AssignmentActions({
     </div>
   );
 }
-
