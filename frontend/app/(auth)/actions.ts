@@ -22,13 +22,14 @@ const PORTAL_REDIRECT: Record<string, string> = {
 
 const LoginSchema = z.object({
   email: z.string().email("Enter a valid email address."),
-  usn: z.string().min(5, "Register Number / USN is required."),
+  usn: z.string().optional(),
   password: z.string().min(1, "Password is required."),
   portal: z.enum(["student", "volunteer", "leader"]).default("student"),
 });
 
 export type LoginState = {
   error?: string;
+  redirectTo?: string;
   fieldErrors?: {
     email?: string[];
     usn?: string[];
@@ -101,8 +102,8 @@ export async function loginAction(
         .eq("id", authData.user.id)
         .single();
 
-      // Verify USN matches
-      if (profile && profile.reg_no !== usn) {
+      // Verify USN matches if provided (case-insensitive for safety)
+      if (usn && usn.trim() && profile && profile.reg_no && profile.reg_no !== usn.trim().toUpperCase()) {
         await supabase.auth.signOut();
         return {
           error:

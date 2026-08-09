@@ -14,8 +14,9 @@ import {
   addDays,
   parseISO,
 } from "date-fns";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, MapPin, Clock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, MapPin, Clock, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { EventPublic } from "@/types/database";
 
@@ -59,49 +60,49 @@ export function CalendarView({ events }: CalendarViewProps) {
         <div
           key={day.toISOString()}
           className={cn(
-            "relative min-h-[100px] border border-border-gold/30 p-2 transition-colors cursor-pointer group",
+            "relative min-h-[110px] border border-border-gold/30 p-2 transition-all cursor-pointer group overflow-hidden",
             !isSameMonth(day, monthStart)
               ? "bg-bg-secondary text-muted/30"
               : isSameDay(day, selectedDate || 0)
-              ? "bg-gold/10"
-              : "hover:bg-bg",
-            dayEvents.length > 0 && !isSameDay(day, selectedDate || 0)
-              ? "hover:bg-gold/5" 
-              : ""
+              ? "ring-2 ring-gold"
+              : "hover:bg-bg-secondary/80"
           )}
           onClick={() => onDateClick(cloneDay)}
         >
+          {/* Prominent Poster Photo background */}
+          {dayEvents.length > 0 && dayEvents[0]?.poster_url ? (
+            <div className="absolute inset-0 z-0 overflow-hidden group-hover:scale-105 transition-transform duration-300">
+              <Image
+                src={dayEvents[0].poster_url}
+                alt={dayEvents[0].title}
+                fill
+                className="object-cover opacity-90 group-hover:opacity-100 transition-opacity"
+                sizes="(max-width: 768px) 120px, 200px"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/30" />
+            </div>
+          ) : dayEvents.length > 0 ? (
+            /* Simple gold indicator dot for events without a photo */
+            <div className="absolute bottom-2 right-2 z-10">
+              <span className="block w-2.5 h-2.5 rounded-full bg-gold shadow-sm" />
+            </div>
+          ) : null}
+
+          {/* Date Number Badge */}
           <span
             className={cn(
-              "font-mono text-sm inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors",
+              "relative z-10 font-mono text-xs font-semibold inline-flex items-center justify-center w-7 h-7 rounded-full transition-colors shadow-sm",
               isSameDay(day, selectedDate || 0)
                 ? "bg-gold text-bg font-bold"
                 : isSameMonth(day, monthStart)
-                ? "text-ivory"
+                ? dayEvents.length > 0 && dayEvents[0]?.poster_url
+                  ? "bg-black/60 text-ivory backdrop-blur-xs border border-white/20"
+                  : "text-ivory"
                 : "text-transparent"
             )}
           >
             {formattedDate}
           </span>
-          
-          {dayEvents.length > 0 && (
-            <div className="absolute bottom-2 left-2 right-2 flex flex-col gap-1">
-              {dayEvents.map((evt, idx) => (
-                <div 
-                  key={evt.id} 
-                  className={cn(
-                    "text-xs truncate px-1.5 py-0.5 rounded font-body",
-                    idx === 0 ? "bg-gold text-bg font-semibold" : "bg-bg text-muted border border-border-gold"
-                  )}
-                >
-                  {evt.title}
-                </div>
-              ))}
-              {dayEvents.length > 2 && (
-                <div className="text-[10px] text-muted text-center">+ {dayEvents.length - 2} more</div>
-              )}
-            </div>
-          )}
         </div>
       );
       day = addDays(day, 1);
@@ -137,30 +138,46 @@ export function CalendarView({ events }: CalendarViewProps) {
               return (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {selectedEvents.map((evt) => (
-                    <div key={evt.id} className="bg-bg-secondary border border-border-gold rounded-xl p-5 hover:border-gold transition-colors">
-                      <h4 className="font-display font-semibold text-lg text-ivory mb-2 line-clamp-1">{evt.title}</h4>
+                    <div key={evt.id} className="bg-bg-secondary border border-border-gold rounded-xl overflow-hidden hover:border-gold transition-colors flex flex-col sm:flex-row">
+                      {evt.poster_url && (
+                        <div className="relative w-full sm:w-44 h-48 sm:h-auto shrink-0 bg-gold/10 border-b sm:border-b-0 sm:border-r border-border-gold/30">
+                          <Image
+                            src={evt.poster_url}
+                            alt={evt.title}
+                            fill
+                            className="object-cover"
+                            sizes="(max-width: 640px) 100vw, 176px"
+                          />
+                        </div>
+                      )}
                       
-                      <div className="space-y-2 mb-4">
-                        <div className="flex items-center gap-2 text-sm text-muted">
-                          <Clock size={14} className="text-gold" />
-                          <span>{evt.time ? evt.time.substring(0, 5) : "TBD"}</span>
+                      <div className="p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                          <h4 className="font-display font-semibold text-lg text-ivory mb-2 line-clamp-1">{evt.title}</h4>
+                          
+                          <div className="space-y-1.5 mb-3">
+                            <div className="flex items-center gap-2 text-sm text-muted">
+                              <Clock size={14} className="text-gold shrink-0" />
+                              <span>{evt.time ? evt.time.substring(0, 5) : "TBD"}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm text-muted">
+                              <MapPin size={14} className="text-gold shrink-0" />
+                              <span className="truncate">{evt.venue || "TBD"}</span>
+                            </div>
+                          </div>
+                          
+                          <p className="font-body text-xs text-muted line-clamp-2 mb-4">
+                            {evt.description || "No description provided."}
+                          </p>
                         </div>
-                        <div className="flex items-center gap-2 text-sm text-muted">
-                          <MapPin size={14} className="text-gold" />
-                          <span className="truncate">{evt.venue || "TBD"}</span>
-                        </div>
+                        
+                        <Link 
+                          href={`/events/${evt.id}`}
+                          className="inline-flex items-center justify-center w-full px-4 py-2 bg-gold/10 text-gold text-xs font-semibold rounded-lg hover:bg-gold hover:text-bg transition-colors"
+                        >
+                          View Details
+                        </Link>
                       </div>
-                      
-                      <p className="font-body text-sm text-muted line-clamp-2 mb-4">
-                        {evt.description || "No description provided."}
-                      </p>
-                      
-                      <Link 
-                        href={`/events/${evt.id}`}
-                        className="inline-flex items-center justify-center w-full px-4 py-2 bg-gold/10 text-gold text-sm font-semibold rounded-lg hover:bg-gold hover:text-bg transition-colors"
-                      >
-                        View Details
-                      </Link>
                     </div>
                   ))}
                 </div>

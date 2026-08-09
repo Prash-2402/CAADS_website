@@ -16,7 +16,6 @@ export function Hero() {
   const strokeRef = useRef<SVGPathElement>(null);
   const dataRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
-  const loginRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
 
   // Fast-forward on any scroll/touch during sequence
@@ -30,7 +29,7 @@ export function Hero() {
 
     if (reduced) {
       // Static final state immediately — no animation
-      [aiRef, dataRef, scrollCueRef, loginRef].forEach((ref) => {
+      [aiRef, dataRef, scrollCueRef].forEach((ref) => {
         if (ref.current) {
           ref.current.style.opacity = "1";
           ref.current.style.transform = "none";
@@ -53,7 +52,6 @@ export function Hero() {
     // Set initial hidden states
     gsap.set(dataRef.current, { clipPath: "inset(0 100% 0 0)" });
     gsap.set(scrollCueRef.current, { opacity: 0, y: 8 });
-    gsap.set(loginRef.current, { opacity: 0, y: 6 });
 
     const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
     tlRef.current = tl;
@@ -87,13 +85,12 @@ export function Hero() {
         ">"
       )
 
-      // Beat 4: Scroll cue + login buttons appear
+      // Beat 4: Scroll cue
       .to(
         scrollCueRef.current,
         { opacity: 1, y: 0, duration: 0.5 },
         ">+0.3"
-      )
-      .to(loginRef.current, { opacity: 1, y: 0, duration: 0.4 }, "<+0.1");
+      );
 
     // Skip-on-scroll listeners
     window.addEventListener("wheel", skipToEnd, { passive: true, once: true });
@@ -184,27 +181,25 @@ export function Hero() {
         </div>
       </div>
 
-      {/* ── Login buttons — Beat 4, top-right ── */}
+      {/* ── Login buttons — Top-Right 3-role buttons ── */}
       <div
-        ref={loginRef}
-        className="absolute top-28 right-6 md:right-12 flex flex-col gap-2.5 items-end z-20"
-        style={{ opacity: 0 }}
+        className="absolute top-24 right-6 md:top-28 md:right-12 flex flex-col gap-2.5 items-end z-30 pointer-events-auto"
       >
         <Link
-          href="/login?role=student"
-          className="w-44 px-5 py-2 rounded-lg bg-bg border border-border-gold/50 text-ivory text-sm font-semibold hover:bg-gold/10 hover:border-gold transition-colors text-center"
+          href="/login"
+          className="w-44 px-5 py-2.5 rounded-xl bg-bg-secondary/90 backdrop-blur-sm border border-border-gold/50 text-ivory text-sm font-semibold hover:bg-gold/20 hover:border-gold transition-all text-center shadow-md active:scale-95 cursor-pointer block"
         >
           Student Login
         </Link>
         <Link
-          href="/login?role=volunteer"
-          className="w-44 px-5 py-2 rounded-lg bg-bg border border-border-gold/50 text-ivory text-sm font-semibold hover:bg-gold/10 hover:border-gold transition-colors text-center"
+          href="/login/volunteer"
+          className="w-44 px-5 py-2.5 rounded-xl bg-bg-secondary/90 backdrop-blur-sm border border-border-gold/50 text-ivory text-sm font-semibold hover:bg-gold/20 hover:border-gold transition-all text-center shadow-md active:scale-95 cursor-pointer block"
         >
           Volunteer Login
         </Link>
         <Link
-          href="/login?role=leader"
-          className="w-44 px-5 py-2 rounded-lg bg-gold text-bg text-sm font-bold hover:bg-gold-bright transition-colors text-center"
+          href="/login/leader"
+          className="w-44 px-5 py-2.5 rounded-xl bg-gold text-bg text-sm font-bold hover:bg-gold-bright transition-all text-center shadow-md active:scale-95 cursor-pointer block"
         >
           Leader Login
         </Link>

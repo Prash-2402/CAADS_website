@@ -90,3 +90,20 @@ export function getPeriodLabel(key: string): string {
 export function getAllPeriods(): { key: string; label: string }[] {
   return PERIODS.map((p) => ({ key: p.key, label: p.label }));
 }
+
+/**
+ * Sorts an array of period strings in natural ascending order.
+ * e.g. ["P3", "P1", "P10", "P2"] -> ["P1", "P2", "P3", "P10"]
+ */
+export function sortPeriods(periods: string[] | null | undefined): string[] {
+  if (!periods || !Array.isArray(periods)) return [];
+  return [...periods].sort((a, b) => {
+    const numA = parseInt(a.replace(/\D/g, ""), 10);
+    const numB = parseInt(b.replace(/\D/g, ""), 10);
+
+    if (!isNaN(numA) && !isNaN(numB)) {
+      if (numA !== numB) return numA - numB;
+    }
+    return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+  });
+}

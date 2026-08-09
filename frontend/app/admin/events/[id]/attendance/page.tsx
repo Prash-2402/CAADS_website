@@ -5,6 +5,8 @@ import { ArrowLeft, Check, X, FileSpreadsheet, Clock } from "lucide-react";
 import { approveAttendanceClaim, rejectAttendanceClaim } from "@/app/admin/scan/actions";
 import { ManualAttendanceForm } from "./_components/manual-attendance-form";
 import { RemoveAttendanceButton } from "./_components/remove-attendance-button";
+import { EditAttendanceModal } from "./_components/edit-attendance-modal";
+import { sortPeriods } from "@/lib/periods";
 
 export const metadata = {
   title: "Event Attendance - CAADS",
@@ -177,7 +179,7 @@ export default async function EventAttendancePage({
                     })
                   : null;
 
-                const periods: string[] = att?.periods_present || [];
+                const periods: string[] = sortPeriods(att?.periods_present);
 
                 return (
                   <tr key={userId} className="hover:bg-bg/40 transition-colors">
@@ -258,6 +260,14 @@ export default async function EventAttendancePage({
                             </form>
                           </>
                         )}
+                        <EditAttendanceModal
+                          eventId={event.id}
+                          userId={userId}
+                          userName={profile.full_name}
+                          userRegNo={profile.reg_no}
+                          userRole={profile.role}
+                          currentAttendance={att}
+                        />
                         {att && (
                           <RemoveAttendanceButton
                             eventId={event.id}

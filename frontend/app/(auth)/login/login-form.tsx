@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { loginAction, type LoginState } from "../actions";
 
@@ -8,6 +7,7 @@ const initialState: LoginState = {};
 
 function SubmitButton() {
   const { pending } = useFormStatus();
+
   return (
     <button
       id="login-submit"
@@ -34,9 +34,6 @@ interface LoginFormProps {
 
 export function LoginForm({ portal = "student" }: LoginFormProps) {
   const [state, formAction] = useFormState(loginAction, initialState);
-  const [email, setEmail] = useState("");
-  const [usn, setUsn] = useState("");
-  const [password, setPassword] = useState("");
 
   return (
     <div className="space-y-6">
@@ -71,8 +68,6 @@ export function LoginForm({ portal = "student" }: LoginFormProps) {
             id="login-email"
             name="email"
             type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             required
             placeholder="you@christuniversity.in"
@@ -96,15 +91,12 @@ export function LoginForm({ portal = "student" }: LoginFormProps) {
             htmlFor="login-usn"
             className="block font-body text-sm font-medium text-ivory"
           >
-            Register Number / USN
+            Register Number / USN <span className="text-xs text-muted font-normal">(Optional)</span>
           </label>
           <input
             id="login-usn"
             name="usn"
             type="text"
-            value={usn}
-            onChange={(e) => setUsn(e.target.value)}
-            required
             placeholder="e.g. 2402001"
             className="
               w-full rounded-xl border border-border-gold bg-bg px-4 py-2.5
@@ -132,8 +124,6 @@ export function LoginForm({ portal = "student" }: LoginFormProps) {
             id="login-password"
             name="password"
             type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
             required
             placeholder="••••••••"

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { ArrowLeft, Check, X, FileSpreadsheet, AlertCircle } from "lucide-react";
 import { approveYellowForm, rejectYellowForm } from "./actions";
+import { sortPeriods } from "@/lib/periods";
 
 export const metadata = {
   title: "Yellow Forms Hub - CAADS",
@@ -90,8 +91,8 @@ export default async function YellowFormsHubPage() {
                     <td className="py-4 font-semibold text-muted">{event?.title ?? <span className="italic text-muted/50">General / No Event</span>}</td>
                     <td className="py-4">
                       <div className="flex flex-wrap gap-1">
-                        {(yf.periods ?? []).map((p: string) => (
-                          <span key={p} className="text-[10px] px-2 py-0.5 rounded bg-gold/10 text-gold border border-gold/20 font-mono">
+                        {sortPeriods(yf.periods).map((p: string) => (
+                          <span key={p} className="text-[10px] px-2 py-0.5 rounded bg-gold/10 text-gold border border-gold/20 font-mono font-bold">
                             {p}
                           </span>
                         ))}

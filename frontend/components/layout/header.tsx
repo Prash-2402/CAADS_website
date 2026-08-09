@@ -34,7 +34,7 @@ export function Header({ userRole }: HeaderProps) {
   return (
     <header
       className={cn(
-        "fixed top-0 inset-x-0 z-50 transition-all duration-300",
+        "fixed top-0 inset-x-0 z-50 transition-all duration-300 pointer-events-none",
         isScrolled
           ? "bg-bg/80 backdrop-blur-md border-b border-border-gold/50 shadow-sm py-4"
           : "bg-transparent py-6"
@@ -44,7 +44,7 @@ export function Header({ userRole }: HeaderProps) {
         <div className="flex items-start justify-between">
           
           {/* Left Side: Logo + Nav */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 pointer-events-auto">
             {/* Logo */}
             <Link href="/" className="group relative inline-flex items-center min-h-[64px]">
               {/* Invisible placeholder to maintain layout size */}
@@ -81,8 +81,20 @@ export function Header({ userRole }: HeaderProps) {
             </nav>
           </div>
 
+          {/* Right Side: Dashboard link if logged in */}
+          {userRole && (
+            <div className="hidden md:flex items-center gap-4 mt-2 pointer-events-auto">
+              <Link
+                href="/dashboard"
+                className="rounded-xl border border-border-gold px-4 py-2 font-body text-sm font-medium text-ivory hover:bg-gold/10 transition-colors"
+              >
+                Dashboard
+              </Link>
+            </div>
+          )}
+
           <button
-            className="md:hidden p-2 text-ivory"
+            className="md:hidden p-2 text-ivory pointer-events-auto"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
@@ -110,6 +122,18 @@ export function Header({ userRole }: HeaderProps) {
               {link.name}
             </Link>
           ))}
+          
+          {userRole && (
+            <div className="pt-2 pointer-events-auto">
+              <Link
+                href="/dashboard"
+                className="inline-block w-full text-center rounded-xl border border-border-gold px-4 py-3 font-body text-base font-medium text-ivory hover:bg-gold/10 transition-colors"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Dashboard
+              </Link>
+            </div>
+          )}
         </nav>
       )}
     </header>

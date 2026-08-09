@@ -4,6 +4,7 @@ import { useFormState, useFormStatus } from "react-dom";
 import { createEvent } from "../actions";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { PosterImagePicker } from "@/components/ui/poster-image-picker";
 
 const initialState = {
   success: false,
@@ -113,17 +114,8 @@ export default function CreateEventPage() {
               />
             </div>
 
-            <div className="space-y-2 md:col-span-2">
-              <label htmlFor="poster_url" className="block text-sm font-medium text-ivory font-display">
-                Poster Image URL
-              </label>
-              <input
-                type="url"
-                id="poster_url"
-                name="poster_url"
-                placeholder="e.g. https://example.com/poster.jpg"
-                className="w-full bg-bg border border-border-gold/30 rounded-xl px-4 py-3 text-ivory placeholder-muted focus:border-gold focus:ring-1 focus:ring-gold outline-none transition-all font-body"
-              />
+            <div className="md:col-span-2">
+              <PosterImagePicker name="poster_url" />
             </div>
 
             <div className="space-y-2 md:col-span-2">
