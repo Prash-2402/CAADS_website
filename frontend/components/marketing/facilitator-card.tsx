@@ -40,7 +40,7 @@ export function FacilitatorCard({ leader }: Props) {
   const handleMouseLeave = useCallback(() => {
     setTilt({ x: 0, y: 0 });
     setIsHovered(false);
-    // Do NOT reset revealed — user's click-toggle should persist
+    setRevealed(false); // Close signature on mouse leave
   }, []);
 
   const handleReveal = useCallback(() => {
