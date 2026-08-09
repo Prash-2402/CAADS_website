@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { Calendar, Clock, MapPin, ChevronRight, ClipboardCheck } from "lucide-react";
+import { AssignmentActions } from "./events/[id]/_components/assignment-actions";
+import { GeneralAssignmentActions } from "./events/[id]/_components/general-assignment-actions";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -89,81 +91,89 @@ export default async function VolunteerPortalPage() {
             return (
               <div
                 key={assignment.id}
-                className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-border-gold/30 bg-bg hover:border-gold/50 transition-colors"
+                className="flex flex-col gap-4 p-5 rounded-xl border border-border-gold/30 bg-bg hover:border-gold/50 transition-colors"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-3 mb-1">
-                    <h3 className="font-display font-semibold text-ivory text-lg truncate max-w-sm">
-                      {title}
-                    </h3>
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider border ${
-                        STATUS_CLASSES[assignment.status] ?? "bg-muted/10 text-muted border-muted/20"
-                      }`}
-                    >
-                      {assignment.status === "invited" ? "New Invite" : assignment.status}
-                    </span>
+                {/* Top row: title + status + detail link */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-3 mb-1 flex-wrap">
+                      <h3 className="font-display font-semibold text-ivory text-lg truncate max-w-sm">
+                        {title}
+                      </h3>
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider border ${
+                          STATUS_CLASSES[assignment.status] ?? "bg-muted/10 text-muted border-muted/20"
+                        }`}
+                      >
+                        {assignment.status === "invited" ? "New Invite" : assignment.status}
+                      </span>
+
+                      {/* General duty badge */}
+                      {!event && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-gold/10 text-gold border border-gold/20 font-semibold">
+                          General Duty
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted mt-2">
+                      {displayDate && (
+                        <span className="flex items-center gap-1.5">
+                          <Calendar size={14} className="text-gold/70" />
+                          {format(displayDate, "MMM d, yyyy")}
+                        </span>
+                      )}
+                      {event?.venue && (
+                        <span className="flex items-center gap-1.5">
+                          <MapPin size={14} className="text-gold/70" />
+                          {event.venue}
+                        </span>
+                      )}
+                      {event?.time && (
+                        <span className="flex items-center gap-1.5">
+                          <Clock size={14} className="text-gold/70" />
+                          {event.time.substring(0, 5)}
+                        </span>
+                      )}
+                      {assignment.role && (
+                        <span className="flex items-center gap-1.5 font-medium text-ivory/80">
+                          Role: {assignment.role}
+                        </span>
+                      )}
+                      {assignment.expected_duration && assignment.expected_duration !== "TBD" && (
+                        <span className="text-xs text-muted/70">
+                          {assignment.expected_duration}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted mt-2">
-                    {displayDate && (
-                      <span className="flex items-center gap-1.5">
-                        <Calendar size={14} className="text-gold/70" />
-                        {format(displayDate, "MMM d, yyyy")}
-                      </span>
-                    )}
-
-                    {event?.venue && (
-                      <span className="flex items-center gap-1.5">
-                        <MapPin size={14} className="text-gold/70" />
-                        {event.venue}
-                      </span>
-                    )}
-
-                    {event?.time && (
-                      <span className="flex items-center gap-1.5">
-                        <Clock size={14} className="text-gold/70" />
-                        {event.time.substring(0, 5)}
-                      </span>
-                    )}
-
-                    {assignment.role && (
-                      <span className="flex items-center gap-1.5 font-medium text-ivory/80">
-                        Role: {assignment.role}
-                      </span>
-                    )}
-
-                    {assignment.expected_duration && assignment.expected_duration !== "TBD" && (
-                      <span className="text-xs text-muted/70">
-                        {assignment.expected_duration}
-                      </span>
-                    )}
-
-                    {/* Badge for date-based (no event) assignments */}
-                    {!event && (
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-gold/10 text-gold border border-gold/20 font-semibold">
-                        General Duty
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end flex-shrink-0">
-                  {detailHref ? (
+                  {/* Detail arrow — only for event-specific assignments */}
+                  {detailHref && (
                     <Link
                       href={detailHref}
-                      className="inline-flex items-center justify-center p-2 rounded-lg bg-gold/10 text-gold hover:bg-gold hover:text-bg transition-colors"
+                      className="inline-flex items-center justify-center p-2 rounded-lg bg-gold/10 text-gold hover:bg-gold hover:text-bg transition-colors flex-shrink-0 mt-1"
                       aria-label="View Details"
                     >
                       <ChevronRight size={20} />
                     </Link>
-                  ) : (
-                    // No event to navigate to — just show a neutral indicator
-                    <div className="p-2 rounded-lg bg-border-gold/10 text-muted" aria-label="General assignment">
-                      <ClipboardCheck size={20} />
-                    </div>
                   )}
                 </div>
+
+                {/* Action buttons row — always visible */}
+                {event ? (
+                  // Event-based: reuse existing AssignmentActions component
+                  <AssignmentActions
+                    eventId={event.id}
+                    currentStatus={assignment.status as any}
+                  />
+                ) : (
+                  // General duty: use id-based component
+                  <GeneralAssignmentActions
+                    assignmentId={assignment.id}
+                    currentStatus={assignment.status as any}
+                  />
+                )}
               </div>
             );
           })}
