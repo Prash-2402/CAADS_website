@@ -3,20 +3,27 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
-import { Calendar, CheckCircle2, Clock, MapPin, XCircle, ChevronRight } from "lucide-react";
+import { Calendar, Clock, MapPin, ChevronRight, ClipboardCheck } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Volunteer Portal",
 };
 
+const STATUS_CLASSES: Record<string, string> = {
+  invited:   "bg-yellow-500/10 text-yellow-400 border-yellow-500/20 animate-pulse",
+  accepted:  "bg-green-500/10  text-green-400  border-green-500/20",
+  completed: "bg-gold/10       text-gold        border-gold/30",
+  declined:  "bg-red-500/10   text-red-400    border-red-500/20",
+};
+
 export default async function VolunteerPortalPage() {
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
-  // Gate check
+  // Gate check — only volunteers and above
   if (!["volunteer", "core_team", "admin"].includes(profile.role)) {
-    redirect("/dashboard"); // fallback for students
+    redirect("/dashboard");
   }
 
   const supabase = createClient();
@@ -28,6 +35,8 @@ export default async function VolunteerPortalPage() {
       role,
       status,
       event_id,
+      assignment_date,
+      purpose,
       expected_duration,
       events (
         id,
@@ -38,81 +47,122 @@ export default async function VolunteerPortalPage() {
       )
     `)
     .eq("user_id", profile.id)
-    .order("created_at", { ascending: false });
+    .order("assignment_date", { ascending: false, nullsFirst: false });
 
   return (
     <div className="space-y-8 max-w-5xl">
       <div>
         <h1 className="font-display text-3xl font-bold text-ivory">Volunteer Portal</h1>
-        <p className="font-body text-muted mt-1">Manage your event assignments and duties.</p>
+        <p className="font-body text-muted mt-1">Your event assignments and general duties.</p>
       </div>
 
       <div className="bg-bg-secondary border border-border-gold rounded-2xl p-6 md:p-8 shadow-gold">
         <h2 className="font-display text-xl font-bold text-ivory mb-6 flex items-center gap-2">
-          <Clock className="text-gold" size={24} />
+          <ClipboardCheck className="text-gold" size={24} />
           My Assignments
         </h2>
 
         <div className="space-y-4">
           {assignments?.map((assignment) => {
-            // @ts-ignore
-            const event = assignment.events as any;
-            if (!event) return null;
-            
-            const eventDate = parseISO(event.date);
-            const isPastEvent = eventDate < new Date(new Date().setHours(0, 0, 0, 0));
+            const event = (assignment.events as unknown) as {
+              id: string;
+              title: string;
+              date: string;
+              time: string | null;
+              venue: string | null;
+            } | null;
+
+            // Resolve display date: prefer assignment_date, fallback to event date
+            const displayDateStr =
+              assignment.assignment_date ??
+              event?.date ??
+              null;
+
+            const displayDate = displayDateStr ? parseISO(displayDateStr) : null;
+
+            // Title: event title or "General Duty" for date-based
+            const title = event?.title ?? "General Duty";
+
+            // "View details" link only makes sense for event-specific assignments
+            const detailHref = event ? `/volunteer/events/${event.id}` : null;
 
             return (
-              <div key={assignment.id} className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-border-gold/30 bg-bg hover:border-gold/50 transition-colors">
-                <div>
+              <div
+                key={assignment.id}
+                className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-border-gold/30 bg-bg hover:border-gold/50 transition-colors"
+              >
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-3 mb-1">
                     <h3 className="font-display font-semibold text-ivory text-lg truncate max-w-sm">
-                      {event.title}
+                      {title}
                     </h3>
-                    {assignment.status === 'completed' ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gold/10 text-gold border border-gold/30 text-[10px] uppercase font-bold tracking-wider">
-                        Completed
-                      </span>
-                    ) : assignment.status === 'accepted' ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-green-500/10 text-green-400 border border-green-500/20 text-[10px] uppercase font-bold tracking-wider">
-                        Accepted
-                      </span>
-                    ) : assignment.status === 'invited' ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 text-[10px] uppercase font-bold tracking-wider animate-pulse">
-                        New Invite
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] uppercase font-bold tracking-wider">
-                        Declined
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider border ${
+                        STATUS_CLASSES[assignment.status] ?? "bg-muted/10 text-muted border-muted/20"
+                      }`}
+                    >
+                      {assignment.status === "invited" ? "New Invite" : assignment.status}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted mt-2">
+                    {displayDate && (
+                      <span className="flex items-center gap-1.5">
+                        <Calendar size={14} className="text-gold/70" />
+                        {format(displayDate, "MMM d, yyyy")}
                       </span>
                     )}
-                  </div>
-                  
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted mt-2">
-                    <span className="flex items-center gap-1.5">
-                      <Calendar size={14} className="text-gold/70" />
-                      {format(eventDate, "MMM d, yyyy")}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <MapPin size={14} className="text-gold/70" />
-                      {event.venue || "TBD"}
-                    </span>
+
+                    {event?.venue && (
+                      <span className="flex items-center gap-1.5">
+                        <MapPin size={14} className="text-gold/70" />
+                        {event.venue}
+                      </span>
+                    )}
+
+                    {event?.time && (
+                      <span className="flex items-center gap-1.5">
+                        <Clock size={14} className="text-gold/70" />
+                        {event.time.substring(0, 5)}
+                      </span>
+                    )}
+
                     {assignment.role && (
                       <span className="flex items-center gap-1.5 font-medium text-ivory/80">
                         Role: {assignment.role}
                       </span>
                     )}
+
+                    {assignment.expected_duration && assignment.expected_duration !== "TBD" && (
+                      <span className="text-xs text-muted/70">
+                        {assignment.expected_duration}
+                      </span>
+                    )}
+
+                    {/* Badge for date-based (no event) assignments */}
+                    {!event && (
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-gold/10 text-gold border border-gold/20 font-semibold">
+                        General Duty
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end">
-                  <Link 
-                    href={`/volunteer/events/${event.id}`}
-                    className="inline-flex items-center justify-center p-2 rounded-lg bg-gold/10 text-gold hover:bg-gold hover:text-bg transition-colors"
-                    aria-label="View Details"
-                  >
-                    <ChevronRight size={20} />
-                  </Link>
+                <div className="flex items-center justify-end flex-shrink-0">
+                  {detailHref ? (
+                    <Link
+                      href={detailHref}
+                      className="inline-flex items-center justify-center p-2 rounded-lg bg-gold/10 text-gold hover:bg-gold hover:text-bg transition-colors"
+                      aria-label="View Details"
+                    >
+                      <ChevronRight size={20} />
+                    </Link>
+                  ) : (
+                    // No event to navigate to — just show a neutral indicator
+                    <div className="p-2 rounded-lg bg-border-gold/10 text-muted" aria-label="General assignment">
+                      <ClipboardCheck size={20} />
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -120,7 +170,8 @@ export default async function VolunteerPortalPage() {
 
           {(!assignments || assignments.length === 0) && (
             <div className="py-12 text-center border border-dashed border-border-gold rounded-xl">
-              <p className="text-muted font-body mb-4">You have no volunteer assignments yet.</p>
+              <ClipboardCheck size={36} className="text-muted/40 mx-auto mb-3" />
+              <p className="text-muted font-body">You have no volunteer assignments yet.</p>
             </div>
           )}
         </div>

@@ -31,9 +31,8 @@ export async function createEvent(prevState: any, formData: FormData) {
     await checkLeader();
     const supabase = createClient();
     const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const user = session?.user;
+      data: { user },
+    } = await supabase.auth.getUser();
 
     const rawData = {
       title: formData.get("title"),
@@ -179,9 +178,8 @@ export async function inviteVolunteer(rawData: {
     await checkLeader();
     const supabase = createClient();
     const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const user = session?.user;
+      data: { user },
+    } = await supabase.auth.getUser();
 
     const validated = volunteerAssignmentSchema.parse(rawData);
 

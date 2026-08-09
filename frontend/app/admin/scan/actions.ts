@@ -114,15 +114,13 @@ export async function processScan(eventId: string, qrContent: string) {
 export async function claimEventAttendance(eventId: string, qrSecret: string) {
   try {
     const supabase = createClient();
-    // getSession() decodes JWT locally — no network call unlike getUser()
     const {
-      data: { session },
-    } = await supabase.auth.getSession();
+      data: { user },
+    } = await supabase.auth.getUser();
 
-    if (!session?.user) {
+    if (!user) {
       return { success: false, error: "Authentication required" };
     }
-    const user = session.user;
 
     const { data: event, error: eventErr } = await supabase
       .from("events")
@@ -205,13 +203,11 @@ export async function claimEventAttendance(eventId: string, qrSecret: string) {
 export async function submitSelfClaim(eventId: string) {
   try {
     const supabase = createClient();
-    // getSession() decodes JWT locally — no network call unlike getUser()
     const {
-      data: { session },
-    } = await supabase.auth.getSession();
+      data: { user },
+    } = await supabase.auth.getUser();
 
-    if (!session?.user) return { success: false, error: "Authentication required" };
-    const user = session.user;
+    if (!user) return { success: false, error: "Authentication required" };
 
     const rateCheck = await enforceRateLimit({
       action: "attendance_self_claim",

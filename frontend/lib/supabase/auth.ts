@@ -29,25 +29,23 @@ export function extractRegNoFromEmail(email: string): string | null {
 
 /**
  * Returns the authenticated user's profile row, or null if not logged in.
- * Uses getSession() which decodes the JWT locally (no network) for the user ID,
- * then makes a single DB query for the profile row.
- * This is safe for all read/role-check uses — RLS enforces correctness on writes.
+ * Uses getUser() which validates the JWT with the Supabase Auth server.
+ * This is called once per request; actions reuse the returned profile
+ * instead of making additional auth calls.
  */
 export async function getProfile() {
   const supabase = createClient();
 
-  // getSession() reads the JWT from the httpOnly cookie locally — zero network calls.
-  // This is ~300-600ms faster than getUser() which validates against the Auth server.
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  if (!session?.user) return null;
+  if (!user) return null;
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("*")
-    .eq("id", session.user.id)
+    .eq("id", user.id)
     .single();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
