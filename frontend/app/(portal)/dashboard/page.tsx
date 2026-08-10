@@ -3,8 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
-import { Calendar, CheckCircle2, Clock, XCircle, FileText } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, XCircle, FileText, QrCode } from "lucide-react";
 import type { Metadata } from "next";
+import { StudentQrScannerModal } from "./_components/student-qr-scanner-modal";
+import { QrBadgeViewer } from "./profile/_components/qr-badge-viewer";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -50,21 +52,38 @@ export default async function DashboardPage() {
     .select("event_id, status, periods")
     .eq("user_id", profile.id);
 
+  // Ensure profile has personal_qr_key generated
+  let personalKey = profile.personal_qr_key;
+  if (!personalKey) {
+    personalKey = crypto.randomUUID();
+    await supabase
+      .from("profiles")
+      .update({ personal_qr_key: personalKey })
+      .eq("id", profile.id);
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const attendanceMap = new Map(attendance?.map(a => [a.event_id, a.status]));
   const yellowFormMap = new Map(yellowForms?.map(yf => [yf.event_id, yf]));
 
   return (
     <div className="space-y-8 max-w-5xl">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-ivory">Welcome, {profile.full_name.split(" ")[0]}!</h1>
-        <p className="font-body text-muted mt-1">Here is your student overview.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-ivory">Welcome, {profile.full_name.split(" ")[0]}!</h1>
+          <p className="font-body text-muted mt-1">Here is your student overview.</p>
+        </div>
+
+        <StudentQrScannerModal />
       </div>
 
-      <div className="bg-bg-secondary border border-border-gold rounded-2xl p-6 md:p-8 shadow-gold">
-        <h2 className="font-display text-xl font-bold text-ivory mb-6 flex items-center gap-2">
-          <Calendar className="text-gold" size={24} />
-          My Registrations
-        </h2>
+      {/* Personal QR Badge Banner & Scanner Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-2 bg-bg-secondary border border-border-gold rounded-2xl p-6 md:p-8 shadow-gold">
+          <h2 className="font-display text-xl font-bold text-ivory mb-6 flex items-center gap-2">
+            <Calendar className="text-gold" size={24} />
+            My Registrations
+          </h2>
 
         <div className="space-y-4">
           {registrations?.map((reg) => {
@@ -159,6 +178,23 @@ export default async function DashboardPage() {
               </Link>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Student Personal QR Badge Section */}
+      <div className="bg-bg-secondary border border-border-gold rounded-2xl p-6 md:p-8 shadow-gold space-y-4">
+          <h2 className="font-display text-xl font-bold text-ivory flex items-center gap-2">
+            <QrCode className="text-gold" size={24} />
+            My Personal QR Badge
+          </h2>
+          <p className="text-xs text-muted font-body">
+            Show this QR code to leaders or staff at event desks to check in immediately.
+          </p>
+          <QrBadgeViewer
+            userId={profile.id}
+            initialKey={personalKey}
+            appUrl={appUrl}
+          />
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import EditEventForm from "./edit-event-form";
 import QrCodeSection from "./qr-code-section";
 import QRCode from "qrcode";
+import { SeminarQrModal } from "./_components/seminar-qr-modal";
 
 export const metadata = {
   title: "Edit Event - CAADS",
@@ -50,14 +51,27 @@ export default async function EditEventPage({
 
   return (
     <div className="max-w-5xl space-y-8">
-      <div className="flex items-center gap-4">
-        <Link href="/admin/events" className="text-muted hover:text-ivory transition-colors">
-          <ArrowLeft size={24} />
-        </Link>
-        <div>
-          <h1 className="font-display text-3xl font-bold text-ivory">Manage Event</h1>
-          <p className="font-body text-muted mt-1">Edit details, view stats, and configure QR settings.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link href="/admin/events" className="text-muted hover:text-ivory transition-colors">
+            <ArrowLeft size={24} />
+          </Link>
+          <div>
+            <h1 className="font-display text-3xl font-bold text-ivory">Manage Event</h1>
+            <p className="font-body text-muted mt-1">Edit details, view stats, and configure QR settings.</p>
+          </div>
         </div>
+
+        <SeminarQrModal
+          eventId={event.id}
+          eventTitle={event.title}
+          eventSpeaker={event.speaker}
+          eventVenue={event.venue}
+          eventDate={event.date}
+          eventTime={event.time}
+          initialQrDataUrl={qrCodeDataUrl}
+          qrSecret={event.qr_secret || ""}
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

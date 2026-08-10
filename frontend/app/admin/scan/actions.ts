@@ -136,20 +136,7 @@ export async function claimEventAttendance(eventId: string, qrSecret: string) {
       return { success: false, error: "Invalid QR check-in secret" };
     }
 
-    const { data: registration } = await supabase
-      .from("event_registrations")
-      .select("id")
-      .eq("event_id", eventId)
-      .eq("user_id", user.id)
-      .single();
-
-    if (!registration) {
-      return {
-        success: false,
-        error: "You must register for this event before checking in.",
-      };
-    }
-
+    // Bypass registration requirement so any logged in student can scan & check in immediately
     const now = new Date();
     const checkInISO = now.toISOString();
     const periodsPresent = computePeriodsFromISO(checkInISO);
@@ -189,6 +176,8 @@ export async function claimEventAttendance(eventId: string, qrSecret: string) {
         );
     }
 
+    revalidatePath(`/admin/events/${eventId}/attendance`);
+    revalidatePath(`/admin/events/${eventId}`);
     revalidatePath("/dashboard");
     return { success: true, periods: periodsPresent };
   } catch (err: any) {

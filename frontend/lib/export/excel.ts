@@ -8,10 +8,12 @@ function getServiceRoleSupabase() {
 }
 
 /**
- * Builds an Excel workbook for an event with Attendance as the FIRST (primary) sheet.
- * Merges registrations and attendance logs so no attendee is missed.
+ * Builds an Excel workbook for an event with scoped data (full, students only, or volunteers only).
  */
-export async function buildEventMultiSheetExport(eventId: string): Promise<Buffer> {
+export async function buildEventMultiSheetExport(
+  eventId: string,
+  scope: "full" | "students" | "volunteers" = "full"
+): Promise<Buffer> {
   const supabase = getServiceRoleSupabase();
 
   const { data: event } = await supabase
@@ -54,12 +56,29 @@ export async function buildEventMultiSheetExport(eventId: string): Promise<Buffe
         .in("id", allUserIds)
     : { data: [] };
 
+  // Fetch volunteer assignments
+  const { data: volRows } = await supabase
+    .from("volunteer_assignments")
+    .select("user_id, role, purpose, status, expected_duration, check_in_time")
+    .eq("event_id", eventId);
+
+  const volUserIds = new Set((volRows ?? []).map((v) => v.user_id));
+
   const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
   const attMap = new Map((attRows ?? []).map((a) => [a.user_id, a]));
   const regMap = new Map((regRows ?? []).map((r) => [r.user_id, r]));
 
   // ── 1. Sheet 1: Attendance (PRIMARY SHEET) ──────────────────────────────
   const attSheet = workbook.addWorksheet("Attendance Checklist");
+  // Determine target user IDs based on scope
+  const targetUserIds = allUserIds.filter((userId) => {
+    const prof = profileMap.get(userId);
+    const isVol = volUserIds.has(userId) || prof?.role === "volunteer";
+    if (scope === "students") return !isVol;
+    if (scope === "volunteers") return isVol;
+    return true;
+  });
+
   attSheet.columns = [
     { header: "Full Name", key: "name", width: 30 },
     { header: "Registration No", key: "regNo", width: 20 },
@@ -70,7 +89,7 @@ export async function buildEventMultiSheetExport(eventId: string): Promise<Buffe
     { header: "Periods Present", key: "periods", width: 25 },
   ];
 
-  allUserIds.forEach((userId) => {
+  targetUserIds.forEach((userId) => {
     const prof = profileMap.get(userId);
     const att  = attMap.get(userId);
     const reg  = regMap.get(userId);
@@ -141,11 +160,6 @@ export async function buildEventMultiSheetExport(eventId: string): Promise<Buffe
     { header: "Expected Duration", key: "duration", width: 20 },
     { header: "Check-in Time", key: "checkInTime", width: 25 },
   ];
-
-  const { data: volRows } = await supabase
-    .from("volunteer_assignments")
-    .select("user_id, role, purpose, status, expected_duration, check_in_time")
-    .eq("event_id", eventId);
 
   if (volRows && volRows.length > 0) {
     const volUserIds = volRows.map((v) => v.user_id);

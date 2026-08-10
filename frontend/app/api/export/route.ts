@@ -16,13 +16,14 @@ export async function GET(req: Request) {
     const eventId = searchParams.get("event_id");
     const meetingId = searchParams.get("meeting_id");
     const type = searchParams.get("type");
+    const scope = (searchParams.get("scope") || "full") as "full" | "students" | "volunteers";
 
     let buffer: Buffer;
     let filename = "export.xlsx";
 
     if (eventId) {
-      buffer = await buildEventMultiSheetExport(eventId);
-      filename = `event-${eventId}-export.xlsx`;
+      buffer = await buildEventMultiSheetExport(eventId, scope);
+      filename = `event-${eventId}-${scope}-export.xlsx`;
     } else if (meetingId) {
       buffer = await buildMeetingAttendanceExport(meetingId);
       filename = `meeting-${meetingId}-attendance.xlsx`;

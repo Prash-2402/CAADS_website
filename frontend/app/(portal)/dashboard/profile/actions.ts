@@ -49,7 +49,7 @@ export async function updateProfileAction(
 
 export async function generateQrKeyAction() {
   const profile = await getProfile();
-  if (!profile || !profile.is_staff) return { error: "Unauthorized" };
+  if (!profile) return { error: "Unauthorized" };
 
   const supabase = createClient();
   

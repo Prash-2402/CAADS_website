@@ -23,6 +23,16 @@ export default async function ProfilePage() {
 
   if (!latestProfile) redirect("/login");
 
+  // Auto-generate personal_qr_key for student if missing
+  let personalKey = latestProfile.personal_qr_key;
+  if (!personalKey) {
+    personalKey = crypto.randomUUID();
+    await supabase
+      .from("profiles")
+      .update({ personal_qr_key: personalKey })
+      .eq("id", latestProfile.id);
+  }
+
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
   return (
@@ -60,16 +70,14 @@ export default async function ProfilePage() {
           </div>
         </div>
 
-        {latestProfile.is_staff && (
-          <div className="bg-bg-secondary border border-border-gold rounded-2xl p-6 md:p-8 shadow-gold">
-            <h2 className="font-display text-xl font-bold text-ivory mb-6">Personal QR Badge</h2>
-            <QrBadgeViewer 
-              userId={latestProfile.id}
-              initialKey={latestProfile.personal_qr_key}
-              appUrl={appUrl}
-            />
-          </div>
-        )}
+        <div className="bg-bg-secondary border border-border-gold rounded-2xl p-6 md:p-8 shadow-gold">
+          <h2 className="font-display text-xl font-bold text-ivory mb-6">Personal QR Badge</h2>
+          <QrBadgeViewer 
+            userId={latestProfile.id}
+            initialKey={personalKey}
+            appUrl={appUrl}
+          />
+        </div>
       </div>
     </div>
   );
