@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
-import { Calendar, Plus, Clock, MapPin, Eye, EyeOff } from "lucide-react";
+import { Calendar, Plus, Clock, MapPin, Eye, EyeOff, QrCode } from "lucide-react";
 
 export const metadata = {
   title: "Manage Events - CAADS",
@@ -92,13 +92,20 @@ export default async function AdminEventsPage() {
                       <div className="flex items-center justify-end gap-2">
                         <Link
                           href={`/admin/events/${event.id}`}
+                          className="px-3 py-1.5 text-xs bg-gold/10 border border-gold/40 rounded-lg hover:bg-gold hover:text-bg text-gold transition-colors font-semibold flex items-center gap-1"
+                        >
+                          <QrCode size={12} />
+                          QR Code
+                        </Link>
+                        <Link
+                          href={`/admin/events/${event.id}`}
                           className="px-3 py-1.5 text-xs bg-bg border border-border-gold/50 rounded-lg hover:border-gold text-ivory transition-colors"
                         >
                           Edit
                         </Link>
                         <Link
                           href={`/admin/events/${event.id}/attendance`}
-                          className="px-3 py-1.5 text-xs bg-gold/10 border border-gold/30 rounded-lg hover:bg-gold hover:text-bg text-gold transition-colors font-semibold"
+                          className="px-3 py-1.5 text-xs bg-bg-secondary border border-border-gold/30 rounded-lg hover:border-gold text-muted hover:text-ivory transition-colors font-semibold"
                         >
                           Attendance
                         </Link>
