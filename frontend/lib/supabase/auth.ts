@@ -1,21 +1,31 @@
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 import type { UserRole } from "@/types/database";
 
 /**
- * Config — update the domain list here if the college adds more domains.
- * Example: ["christuniversity.in", "bba.christuniversity.in"]
+ * Config — only christuniversity.in is needed here. The subdomain check in
+ * isAllowedEmail() automatically covers all course subdomains, e.g.:
+ *   name.name@bca.christuniversity.in
+ *   name.name@mca.christuniversity.in
+ *   name.name@res.christuniversity.in
  */
 export const ALLOWED_EMAIL_DOMAINS: string[] = [
   process.env.NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN ?? "christuniversity.in",
 ];
 
 /**
- * Returns true if the email belongs to one of the allowed college domains or subdomains.
+ * Returns true if the email belongs to christuniversity.in or any of its
+ * course subdomains (e.g. @bca.christuniversity.in, @mca.christuniversity.in).
  * Enforced server-side on every signup — never trust client input alone.
- * Supports subdomains like @science.christuniversity.in, @mca.christuniversity.in, @res.christuniversity.in.
+ * Format: name.name@course.christuniversity.in
  */
 export function isAllowedEmail(email: string): boolean {
-  return true; // Temporarily allowing all email domains for testing
+  const lower = email.toLowerCase().trim();
+  return ALLOWED_EMAIL_DOMAINS.some(
+    (domain) =>
+      lower.endsWith(`@${domain}`) ||
+      lower.endsWith(`.${domain}`)
+  );
 }
 
 /**
@@ -34,22 +44,41 @@ export function extractRegNoFromEmail(email: string): string | null {
  * instead of making additional auth calls.
  */
 export async function getProfile() {
-  const supabase = createClient();
+  try {
+    const cookieStore = cookies();
+    const allCookies = cookieStore.getAll();
+    const hasAuthCookie = allCookies.some(
+      (c) => c.name.startsWith("sb-") || c.name.includes("auth-token")
+    );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    if (!hasAuthCookie) {
+      return null;
+    }
 
-  if (!user) return null;
+    const supabase = createClient();
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (profile as any) ?? null;
+    if (userError || !user) return null;
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .single();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (profile as any) ?? null;
+  } catch (err: any) {
+    if (err?.digest === "DYNAMIC_SERVER_USAGE" || err?.message?.includes("DYNAMIC_SERVER_USAGE")) {
+      throw err;
+    }
+    console.error("[Auth] getProfile error:", err);
+    return null;
+  }
 }
 
 /**

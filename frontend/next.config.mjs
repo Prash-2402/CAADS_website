@@ -5,13 +5,20 @@ const nextConfig = {
   },
   images: {
     remotePatterns: [
+      // Supabase Storage (event posters, avatars uploaded to your project)
       {
         protocol: "https",
-        hostname: "**",
+        hostname: "*.supabase.co",
       },
+      // Google user profile photos (e.g. from OAuth)
       {
-        protocol: "http",
-        hostname: "**",
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
+      // Google Drive file thumbnails
+      {
+        protocol: "https",
+        hostname: "drive.google.com",
       },
     ],
   },

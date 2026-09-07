@@ -8,10 +8,13 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           {/* Brand & Intro */}
           <div className="md:col-span-2">
-            <Link href="/" className="inline-block mb-4">
-              <span className="font-display text-2xl font-bold text-ivory tracking-tight">
-                CAADS
-              </span>
+            <Link href="/" className="inline-block mb-4 group">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/caads-logo.png"
+                alt="CAADS Official Logo"
+                className="h-12 md:h-14 w-auto object-contain drop-shadow-[0_0_2px_rgba(255,255,255,0.95)] drop-shadow-[0_2px_8px_rgba(255,255,255,0.25)] group-hover:scale-105 transition-transform"
+              />
             </Link>
             <p className="font-body text-sm text-muted max-w-sm">
               Christ University AI &amp; Data Science Club. We are a community of students

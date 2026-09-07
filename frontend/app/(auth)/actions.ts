@@ -198,7 +198,7 @@ export async function signupAction(
     if (!isAllowedEmail(email)) {
       return {
         fieldErrors: {
-          email: ["Only Christ University email addresses are allowed (e.g. @christuniversity.in or @science.christuniversity.in)."],
+          email: ["Only Christ University email addresses are allowed (e.g. name.name@bca.christuniversity.in, name.name@btech.christuniversity.in, etc.)."],
         },
       };
     }

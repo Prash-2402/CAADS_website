@@ -14,7 +14,10 @@ function getServiceRoleSupabase() {
  * - Yellow forms (Sheet 3)
  * Optimized to run all queries concurrently in a single parallel batch with foreign joins.
  */
-export async function buildEventMultiSheetExport(eventId: string): Promise<Buffer> {
+export async function buildEventMultiSheetExport(
+  eventId: string,
+  scope: "full" | "students" | "volunteers" = "full"
+): Promise<Buffer> {
   const supabase = getServiceRoleSupabase();
 
   // Execute all 4 queries concurrently in parallel with joined profiles to avoid sequential roundtrips

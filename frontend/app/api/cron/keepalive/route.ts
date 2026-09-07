@@ -8,8 +8,10 @@ export const dynamic = "force-dynamic";
 // Schedule: 0 0 */6 * * (Every 6 days)
 export async function GET(req: Request) {
   try {
+    // Enforce CRON_SECRET on every invocation — Vercel sends it automatically.
+    const cronSecret = process.env.CRON_SECRET;
     const authHeader = req.headers.get("authorization");
-    if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 

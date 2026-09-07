@@ -40,68 +40,82 @@ export function Header({ userRole }: HeaderProps) {
           : "bg-transparent py-6"
       )}
     >
-      <div className="w-full px-6 md:px-12">
-        <div className="flex items-start justify-between">
+      <div className="max-w-7xl mx-auto w-full px-6 md:px-12">
+        <div className="flex items-center justify-between relative min-h-[56px]">
           
-          {/* Left Side: Logo + Nav */}
-          <div className="flex flex-col gap-4 pointer-events-auto">
-            {/* Logo */}
-            <Link href="/" className="group relative inline-flex items-center min-h-[64px]">
-              {/* Invisible placeholder to maintain layout size */}
-              <span className="font-display text-lg md:text-xl font-bold text-transparent select-none pointer-events-none leading-snug" aria-hidden="true">
+          {/* Left: Official Logo with Hover Expansion */}
+          <div className="flex items-center pointer-events-auto z-10">
+            <Link href="/" className="group relative inline-flex items-center min-h-[48px] py-1">
+              {/* Invisible layout placeholder to ensure stable space */}
+              <span className="font-display text-base md:text-lg font-bold text-transparent select-none pointer-events-none leading-snug" aria-hidden="true">
                 Christite Association for Artificial<br />
-                Intelligence & Data Science
+                Intelligence &amp; Data Science
               </span>
 
-              {/* CAADS (Visible by default) */}
-              <span className="font-display text-4xl md:text-5xl font-black text-ivory tracking-tighter absolute inset-0 flex items-center transition-all duration-500 ease-out group-hover:opacity-0 group-hover:-translate-y-4 group-hover:scale-95 group-hover:blur-sm origin-left">
-                CAADS
-              </span>
+              {/* Default State: Logo Image Only (Clean, transparent, original colors, glowing contrast) */}
+              <div className="absolute inset-0 flex items-center transition-all duration-500 ease-out group-hover:opacity-0 group-hover:-translate-y-2 group-hover:scale-95 group-hover:blur-sm origin-left">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/caads-logo.png"
+                  alt="CAADS Official Logo"
+                  className="h-10 md:h-12 w-auto max-w-[200px] object-contain drop-shadow-[0_0_2px_rgba(255,255,255,0.95)] drop-shadow-[0_2px_8px_rgba(255,255,255,0.25)]"
+                />
+              </div>
 
-              {/* Full Name (Visible on hover) */}
-              <span className="font-display text-lg md:text-xl font-bold text-gold tracking-tight leading-snug absolute inset-0 flex items-center transition-all duration-500 ease-out opacity-0 translate-y-4 scale-105 blur-sm group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 group-hover:blur-0 origin-left">
+              {/* Hover State: Full Expanded Abbreviation */}
+              <span className="font-display text-sm md:text-base font-bold text-gold tracking-tight leading-snug absolute inset-0 flex items-center transition-all duration-500 ease-out opacity-0 translate-y-2 scale-105 blur-sm group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 group-hover:blur-0 origin-left">
                 <span>
                   Christite Association for Artificial<br />
-                  Intelligence & Data Science
+                  Intelligence &amp; Data Science
                 </span>
               </span>
             </Link>
-
-            {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  className="font-body text-sm font-medium text-ivory hover:text-gold transition-colors"
-                >
-                  {link.name}
-                </Link>
-              ))}
-            </nav>
           </div>
 
-          {/* Right Side: Dashboard link if logged in */}
-          {userRole && (
-            <div className="hidden md:flex items-center gap-4 mt-2 pointer-events-auto">
+          {/* Center: Desktop Nav (Symmetric & Mathematically Centered) */}
+          <nav 
+            className="hidden md:flex items-center justify-center gap-7 pointer-events-auto absolute left-1/2 -translate-x-1/2" 
+            aria-label="Main navigation"
+          >
+            {navLinks.map((link) => (
+              <Link
+                key={link.name}
+                href={link.href}
+                className="font-body text-sm font-medium text-ivory/90 hover:text-gold transition-colors py-1 relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-gold hover:after:w-full after:transition-all after:duration-300"
+              >
+                {link.name}
+              </Link>
+            ))}
+          </nav>
+
+          {/* Right: Dashboard / Login action button */}
+          <div className="flex items-center gap-4 pointer-events-auto z-10">
+            {userRole ? (
               <Link
                 href="/dashboard"
-                className="rounded-xl border border-border-gold px-4 py-2 font-body text-sm font-medium text-ivory hover:bg-gold/10 transition-colors"
+                className="hidden md:inline-flex rounded-xl border border-border-gold px-4 py-2 font-body text-sm font-medium text-ivory hover:bg-gold/10 hover:text-gold transition-colors"
               >
                 Dashboard
               </Link>
-            </div>
-          )}
+            ) : (
+              <Link
+                href="/login"
+                className="hidden md:inline-flex rounded-xl border border-gold/40 bg-gold/10 px-4 py-2 font-body text-sm font-medium text-gold hover:bg-gold hover:text-bg transition-all shadow-sm"
+              >
+                Portal Login
+              </Link>
+            )}
 
-          <button
-            className="md:hidden p-2 text-ivory pointer-events-auto"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-nav-menu"
-          >
-            {mobileMenuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
-          </button>
+            <button
+              className="md:hidden p-2 text-ivory pointer-events-auto"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-menu"
+            >
+              {mobileMenuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+            </button>
+          </div>
         </div>
       </div>
 

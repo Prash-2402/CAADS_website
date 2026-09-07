@@ -30,23 +30,21 @@ export default async function EditEventPage({
 
   // Generate QR code data URL server-side
   let qrCodeDataUrl = "";
-  if (event.qr_secret) {
-    // Format: base URL /events/[id]/claim?secret=[qr_secret]
-    // In production, we'll use the request host, but for now we'll construct relative or mock origin
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-    const claimUrl = `${origin}/events/${event.id}/claim?secret=${event.qr_secret}`;
-    try {
-      qrCodeDataUrl = await QRCode.toDataURL(claimUrl, {
-        width: 300,
-        margin: 2,
-        color: {
-          dark: "#0A0A0A", // dark bg color
-          light: "#F2EDE4", // ivory
-        },
-      });
-    } catch (err) {
-      console.error("Failed to generate QR code", err);
-    }
+  const qrSecret = event.qr_secret || event.id;
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const claimUrl = `${origin}/events/${event.id}/claim?secret=${qrSecret}`;
+
+  try {
+    qrCodeDataUrl = await QRCode.toDataURL(claimUrl, {
+      width: 300,
+      margin: 2,
+      color: {
+        dark: "#0A0A0A", // dark bg color
+        light: "#F2EDE4", // ivory
+      },
+    });
+  } catch (err) {
+    console.error("Failed to generate QR code server-side:", err);
   }
 
   return (
@@ -70,7 +68,7 @@ export default async function EditEventPage({
           eventDate={event.date}
           eventTime={event.time}
           initialQrDataUrl={qrCodeDataUrl}
-          qrSecret={event.qr_secret || ""}
+          qrSecret={qrSecret}
         />
       </div>
 
@@ -88,7 +86,7 @@ export default async function EditEventPage({
             <QrCodeSection
               eventId={event.id}
               initialQrCodeDataUrl={qrCodeDataUrl}
-              qrSecret={event.qr_secret || ""}
+              qrSecret={qrSecret}
             />
           </div>
         </div>

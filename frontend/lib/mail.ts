@@ -6,7 +6,12 @@ import { createClient as createServiceClient } from "@supabase/supabase-js";
 
 const resendApiKey = process.env.RESEND_API_KEY;
 const resend = resendApiKey ? new Resend(resendApiKey) : null;
-const FROM_EMAIL = "CAADS Club <onboarding@resend.dev>"; // Resend sandbox default
+
+// In production, set RESEND_FROM_EMAIL to a verified domain sender,
+// e.g. "CAADS Club <noreply@mail.caads.in>"
+// If not set, falls back to Resend sandbox (only delivers to verified addresses).
+const FROM_EMAIL =
+  process.env.RESEND_FROM_EMAIL ?? "CAADS Club <onboarding@resend.dev>";
 
 /**
  * Audit log helper that writes directly to mail_log using the Supabase client.

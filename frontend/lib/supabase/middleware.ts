@@ -10,6 +10,16 @@ import type { Database } from "@/types/database";
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
+  // If no Supabase auth cookie is present, skip network call to prevent socket timeout latency
+  const cookies = request.cookies.getAll();
+  const hasAuthCookie = cookies.some(
+    (c) => c.name.startsWith("sb-") || c.name.includes("auth-token")
+  );
+
+  if (!hasAuthCookie) {
+    return supabaseResponse;
+  }
+
   const supabase = createServerClient<any>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -31,8 +41,12 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Refresh session — do NOT remove this await
-  await supabase.auth.getUser();
+  // Refresh session safely
+  try {
+    await supabase.auth.getUser();
+  } catch (err) {
+    // Network or timeout glitch — pass through response gracefully
+  }
 
   return supabaseResponse;
 }

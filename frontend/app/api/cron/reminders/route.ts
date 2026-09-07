@@ -11,9 +11,11 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request) {
   try {
-    // Authenticate cron caller (optional check for Vercel Cron signature)
+    // Enforce CRON_SECRET on every invocation — Vercel sends it automatically.
+    // Without this, anyone can trigger mass email sends by hitting the URL.
+    const cronSecret = process.env.CRON_SECRET;
     const authHeader = req.headers.get("authorization");
-    if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
 
