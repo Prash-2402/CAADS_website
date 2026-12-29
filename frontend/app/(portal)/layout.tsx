@@ -61,6 +61,13 @@ export default async function PortalLayout({
                   <QrCode size={18} />
                   My ID & Profile
                 </Link>
+                <Link 
+                  href="/volunteer/yellow-forms"
+                  className="flex items-center gap-3 px-3 py-2 rounded-lg text-ivory hover:bg-gold/10 hover:text-gold transition-colors font-body text-sm"
+                >
+                  <FileText size={18} />
+                  Yellow Forms
+                </Link>
               </>
             )}
 

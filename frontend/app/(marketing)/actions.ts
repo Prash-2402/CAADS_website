@@ -4,9 +4,9 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
 const ContactSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters."),
-  email: z.string().email("Enter a valid email address."),
-  message: z.string().min(10, "Message must be at least 10 characters."),
+  name: z.string().min(2, "Name must be at least 2 characters.").max(100, "Name is too long."),
+  email: z.string().email("Enter a valid email address.").max(254),
+  message: z.string().min(10, "Message must be at least 10 characters.").max(5000, "Message is too long."),
 });
 
 export type ContactState = {

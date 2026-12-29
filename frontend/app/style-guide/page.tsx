@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 /**
  * /style-guide — Internal-only visual reference route.
  * NOT linked in any navigation. Gate or delete before launch.
@@ -46,6 +47,9 @@ function Swatch({
 
 // ── Page ──────────────────────────────────────────────────────
 export default function StyleGuidePage() {
+  // Internal reference for developers only
+  if (process.env.NODE_ENV === "production") notFound();
+
   return (
     <main className="min-h-screen bg-bg px-8 py-12 max-w-5xl mx-auto space-y-20">
       {/* Header */}

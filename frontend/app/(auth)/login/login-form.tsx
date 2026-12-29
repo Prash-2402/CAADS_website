@@ -30,9 +30,13 @@ function SubmitButton() {
 interface LoginFormProps {
   /** Which portal this login page represents. Sent as a hidden field to loginAction. */
   portal?: "student" | "volunteer" | "leader";
+  /** Path to return to after signing in. Validated again on the server. */
+  next?: string;
+  /** Message carried over from another page, e.g. a failed email confirmation. */
+  notice?: string;
 }
 
-export function LoginForm({ portal = "student" }: LoginFormProps) {
+export function LoginForm({ portal = "student", next, notice }: LoginFormProps) {
   const [state, formAction] = useFormState(loginAction, initialState);
 
   return (
@@ -41,6 +45,16 @@ export function LoginForm({ portal = "student" }: LoginFormProps) {
         {/* Hidden portal discriminator — tells the server action which portal
             the user intends to access, so it can enforce role requirements. */}
         <input type="hidden" name="portal" value={portal} />
+        {next && <input type="hidden" name="next" value={next} />}
+
+        {notice && !state?.error && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-800 bg-red-950/40 px-4 py-3 text-sm text-red-400 font-body"
+          >
+            {notice}
+          </div>
+        )}
 
         {/* Global error */}
         {state?.error && (

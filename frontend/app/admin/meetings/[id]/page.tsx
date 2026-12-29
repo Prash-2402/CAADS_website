@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Calendar, Clock, BookOpen, Users, FileText, CheckCircle2, FileSpreadsheet } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { formatDateIST, formatTimeIST } from "@/lib/datetime";
 import MinutesEditor from "./minutes-editor";
 import { logMeetingAttendance } from "../actions";
 
@@ -70,8 +70,6 @@ export default async function MeetingDetailPage({
     await logMeetingAttendance(params.id, userId, status);
   };
 
-  const parsedDate = parseISO(meeting.date);
-
   return (
     <div className="max-w-6xl space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -109,11 +107,11 @@ export default async function MeetingDetailPage({
             <div className="flex gap-6 mt-6 pt-6 border-t border-border-gold/20 text-xs font-mono text-muted">
               <span className="flex items-center gap-1.5">
                 <Calendar size={14} className="text-gold" />
-                {format(parsedDate, "PPP")}
+                {formatDateIST(meeting.date)}
               </span>
               <span className="flex items-center gap-1.5">
                 <Clock size={14} className="text-gold" />
-                {format(parsedDate, "p")}
+                {formatTimeIST(meeting.date)}
               </span>
             </div>
           </div>

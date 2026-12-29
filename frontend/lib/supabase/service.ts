@@ -12,5 +12,9 @@ export function createServiceRoleClient() {
     throw new Error("Missing Supabase service role configuration.");
   }
 
-  return createServiceClient(supabaseUrl, supabaseServiceKey);
+  return createServiceClient(supabaseUrl, supabaseServiceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    // Next.js caches GET fetches by default; privileged reads must be fresh.
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
+  });
 }

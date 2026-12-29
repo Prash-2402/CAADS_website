@@ -37,7 +37,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#team" className="font-body text-sm text-muted hover:text-gold transition-colors">
+                <Link href="/#office-bearers" className="font-body text-sm text-muted hover:text-gold transition-colors">
                   Team
                 </Link>
               </li>

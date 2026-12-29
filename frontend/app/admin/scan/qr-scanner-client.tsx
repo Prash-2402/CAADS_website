@@ -16,6 +16,7 @@ export default function QrScannerClient({ events }: QrScannerClientProps) {
   const [cameraError, setCameraError] = useState("");
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const handledRef = useRef(false); // the camera can report one code several times
   const scannerId = "qr-reader-container";
 
   // Cleanup scanner on unmount
@@ -37,6 +38,7 @@ export default function QrScannerClient({ events }: QrScannerClientProps) {
 
     setCameraError("");
     setScanResult(null);
+    handledRef.current = false;
 
     try {
       const html5Qrcode = new Html5Qrcode(scannerId);
@@ -50,8 +52,10 @@ export default function QrScannerClient({ events }: QrScannerClientProps) {
         async (decodedText) => {
           // Success callback
           // Pause scanning temporarily (just ignore new scans until processed)
+          if (handledRef.current) return;
+          handledRef.current = true;
           setIsScanning(false);
-          await html5Qrcode.stop();
+          await html5Qrcode.stop().catch(() => {});
 
           // Process the scan
           const res = await processScan(selectedEventId, decodedText);
@@ -140,7 +144,7 @@ export default function QrScannerClient({ events }: QrScannerClientProps) {
             <option value="">-- Select Event --</option>
             {events.map((e) => (
               <option key={e.id} value={e.id}>
-                {e.title}
+                {e.title} ({e.date})
               </option>
             ))}
           </select>
@@ -173,6 +177,7 @@ export default function QrScannerClient({ events }: QrScannerClientProps) {
               </button>
             )}
 
+            {process.env.NODE_ENV === "development" && (
             <button
               onClick={async () => {
                 const url = prompt("Enter the QR Code URL to simulate a scan:");
@@ -192,6 +197,7 @@ export default function QrScannerClient({ events }: QrScannerClientProps) {
             >
               Simulate Scan (Dev)
             </button>
+            )}
           </div>
       </div>
 

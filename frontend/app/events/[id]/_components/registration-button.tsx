@@ -49,7 +49,7 @@ export function RegistrationButton({ eventId, isRegistered, isLoggedIn }: Regist
   if (!isLoggedIn) {
     return (
       <button
-        onClick={() => router.push(`/login?next=/events/${eventId}`)}
+        onClick={() => router.push(`/login?next=${encodeURIComponent(`/events/${eventId}`)}`)}
         className="w-full sm:w-auto px-8 py-4 rounded-xl bg-gold text-bg font-semibold hover:bg-gold-bright transition-all duration-300"
       >
         Sign in to Register

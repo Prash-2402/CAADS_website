@@ -47,8 +47,8 @@ export function ManualAttendanceForm({
     startTransition(async () => {
       const res = await manualAddAttendance(eventId, userId, timeStr || null);
       if (res.success) {
+        reset(); // clears messages too, so set the success message after it
         setSuccess(`Attendance added successfully! Periods: ${res.periods?.join(", ") || "None"}`);
-        reset();
         router.refresh();
       } else {
         setError(res.error || "Failed to add attendance.");
@@ -121,7 +121,7 @@ export function ManualAttendanceForm({
               />
             </div>
             <p className="text-[11px] text-muted mt-1">
-              Leave blank to use current time. Auto-calculates periods (P1–P6).
+              Time on the event&apos;s date. Leave blank to use the current time. Auto-calculates periods (P1–P6).
             </p>
           </div>
         </div>

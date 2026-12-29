@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getRole } from "@/lib/supabase/auth";
 
 const memberUpdateSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.guid(),
   role: z.enum(["student", "volunteer", "core_team", "admin"]),
   isStaff: z.boolean(),
 });

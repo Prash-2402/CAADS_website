@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { AdminGate } from "@/components/role-gate";
+import { formatDateTimeIST } from "@/lib/datetime";
 import type { Metadata } from "next";
 import { getSettingsTextareaDefaults, getSiteSettings } from "@/lib/site-settings";
 import {
@@ -45,11 +46,11 @@ export default async function AdminSettingsPage({
   }
 
   if (searchParams?.dateFrom?.trim()) {
-    mailLogQuery = mailLogQuery.gte("sent_at", `${searchParams.dateFrom.trim()}T00:00:00.000Z`);
+    mailLogQuery = mailLogQuery.gte("sent_at", `${searchParams.dateFrom.trim()}T00:00:00+05:30`);
   }
 
   if (searchParams?.dateTo?.trim()) {
-    mailLogQuery = mailLogQuery.lte("sent_at", `${searchParams.dateTo.trim()}T23:59:59.999Z`);
+    mailLogQuery = mailLogQuery.lte("sent_at", `${searchParams.dateTo.trim()}T23:59:59.999+05:30`);
   }
 
   const { data: mailLog } = await mailLogQuery;
@@ -109,7 +110,7 @@ export default async function AdminSettingsPage({
           <div>
             <h2 className="font-display text-xl font-semibold text-ivory">Marketing Content</h2>
             <p className="mt-1 text-sm text-muted">
-              These values power the public home page without a redeploy.
+              The title, inauguration, vision, mission and objectives appear in the home page&apos;s About section.
             </p>
           </div>
 
@@ -248,7 +249,7 @@ export default async function AdminSettingsPage({
                     <p className="truncate text-xs text-muted">{item.subject}</p>
                   </div>
                   <span className="text-muted">{item.template}</span>
-                  <span className="text-muted">{new Date(item.sent_at).toLocaleString()}</span>
+                  <span className="text-muted">{formatDateTimeIST(item.sent_at)}</span>
                 </div>
               ))}
               {(!mailLog || mailLog.length === 0) && (

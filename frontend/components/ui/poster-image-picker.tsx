@@ -1,12 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { PosterImage } from "@/components/ui/poster-image";
 import { Upload, Link as LinkIcon, X, Image as ImageIcon } from "lucide-react";
 
 interface PosterImagePickerProps {
   defaultValue?: string;
   name?: string;
+}
+
+const MAX_DIMENSION = 1200;
+
+/** Shrink to a JPEG that fits in a form submission and loads quickly for visitors. */
+async function resizeImage(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas is not available");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  let dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+  if (dataUrl.length > 850_000) dataUrl = canvas.toDataURL("image/jpeg", 0.5);
+  return dataUrl;
 }
 
 export function PosterImagePicker({
@@ -16,7 +35,7 @@ export function PosterImagePicker({
   const [posterUrl, setPosterUrl] = useState(defaultValue);
   const [activeTab, setActiveTab] = useState<"url" | "file">("url");
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -25,13 +44,11 @@ export function PosterImagePicker({
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (event.target?.result) {
-        setPosterUrl(event.target.result as string);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      setPosterUrl(await resizeImage(file));
+    } catch {
+      alert("That file could not be read as an image. Please choose a PNG, JPG or WEBP.");
+    }
   };
 
   return (
@@ -102,13 +119,12 @@ export function PosterImagePicker({
       {posterUrl && (
         <div className="relative rounded-xl border border-border-gold/40 overflow-hidden bg-bg-secondary p-3 flex items-center gap-4">
           <div className="relative w-24 h-24 rounded-lg overflow-hidden shrink-0 bg-gold/10 border border-border-gold/30">
-            {posterUrl.startsWith("data:") || posterUrl.startsWith("http") ? (
-              <Image
+            {/^(data:image\/|https?:\/\/[^\s/]+\/)/.test(posterUrl) ? (
+              <PosterImage
                 src={posterUrl}
                 alt="Poster Preview"
                 fill
                 className="object-cover"
-                unoptimized={posterUrl.startsWith("data:")}
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-muted">

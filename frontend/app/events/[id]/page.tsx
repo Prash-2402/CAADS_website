@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { Calendar, Clock, MapPin, User, ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
+import { PosterImage } from "@/components/ui/poster-image";
+import { isPastDate } from "@/lib/datetime";
 import { RegistrationButton } from "./_components/registration-button";
 import type { Metadata } from "next";
 
@@ -57,7 +58,7 @@ export default async function EventDetailPage({ params }: { params: { id: string
   }
 
   const eventDate = parseISO(event.date);
-  const isPastEvent = eventDate < new Date(new Date().setHours(0, 0, 0, 0));
+  const isPastEvent = isPastDate(event.date);
 
   return (
     <div className="min-h-screen bg-bg pt-24 pb-24">
@@ -74,7 +75,7 @@ export default async function EventDetailPage({ params }: { params: { id: string
           {/* Header/Poster Area */}
           <div className="relative h-48 md:h-64 bg-gold/5 border-b border-border-gold flex items-center justify-center overflow-hidden group">
             {event.poster_url ? (
-              <Image
+              <PosterImage
                 src={event.poster_url}
                 alt={event.title}
                 fill

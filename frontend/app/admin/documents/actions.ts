@@ -6,9 +6,12 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 const documentSchema = z.object({
-  driveLink: z.string().url("Must be a valid Google Drive URL"),
-  eventId: z.string().uuid().nullable().optional(),
-  meetingId: z.string().uuid().nullable().optional(),
+  // The link is rendered as an href, so "javascript:" and other hosts are refused
+  driveLink: z
+    .string()
+    .regex(/^https:\/\/(drive|docs)\.google\.com\/\S+$/, "Must be a valid Google Drive URL"),
+  eventId: z.guid().nullable().optional(),
+  meetingId: z.guid().nullable().optional(),
 }).refine(data => data.eventId || data.meetingId, {
   message: "Document must be linked to either an event or a meeting.",
   path: ["eventId"],

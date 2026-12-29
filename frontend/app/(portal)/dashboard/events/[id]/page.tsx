@@ -5,6 +5,7 @@ import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { ArrowLeft, Calendar, CheckCircle2, Clock, MapPin, XCircle, FileText } from "lucide-react";
 import type { Metadata } from "next";
+import { formatDateTimeIST, isPastDate } from "@/lib/datetime";
 import SelfClaimButton from "./self-claim-button";
 
 export const metadata: Metadata = {
@@ -55,7 +56,7 @@ export default async function RegistrationDetailsPage({ params }: { params: { id
     .maybeSingle();
 
   const eventDate = parseISO(event.date);
-  const isPastEvent = eventDate < new Date(new Date().setHours(0, 0, 0, 0));
+  const isPastEvent = isPastDate(event.date);
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -105,7 +106,7 @@ export default async function RegistrationDetailsPage({ params }: { params: { id
               <CheckCircle2 className="text-gold" size={18} />
               <div>
                 <p className="text-xs text-muted font-semibold uppercase">Registered On</p>
-                <p className="font-body text-ivory text-sm">{format(new Date(registration.registered_at), "MMM d, yyyy h:mm a")}</p>
+                <p className="font-body text-ivory text-sm">{formatDateTimeIST(registration.registered_at)}</p>
               </div>
             </div>
           </div>

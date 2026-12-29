@@ -13,11 +13,11 @@ async function checkLeader() {
 }
 
 const generalAssignmentSchema = z.object({
-  userId:   z.string().uuid("Invalid volunteer ID"),
+  userId:   z.guid("Invalid volunteer ID"),
   date:     z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format"),
   role:     z.string().min(2, "Role must be at least 2 characters"),
   purpose:  z.enum(["event", "general"]),
-  eventId:  z.string().uuid().optional(),
+  eventId:  z.guid().optional(),
   duration: z.string().optional(),
 });
 
@@ -62,7 +62,7 @@ export async function createGeneralAssignment(rawData: {
       if (error.code === "23505") {
         return {
           success: false,
-          error: "This volunteer already has an assignment on this date.",
+          error: "This volunteer is already assigned to that event.",
         };
       }
       return { success: false, error: error.message };

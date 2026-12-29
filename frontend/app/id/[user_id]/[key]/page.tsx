@@ -1,37 +1,42 @@
-/* eslint-disable @next/next/no-img-element */
-import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/service";
 import { notFound } from "next/navigation";
-import Image from "next/image";
+import { PosterImage } from "@/components/ui/poster-image";
+import { z } from "zod";
 import { PublicLayout } from "@/components/layout/public-layout";
 import type { Metadata } from "next";
 
-export async function generateMetadata({ params }: { params: { user_id: string, key: string } }): Promise<Metadata> {
-  const supabase = createClient();
-  const { data: profile } = await supabase
+type Params = { user_id: string; key: string };
+
+/**
+ * Visitors are anonymous and cannot read profiles, so the server looks the card
+ * up. EXPLICITLY ONLY SELECT PUBLIC FIELDS: never email, reg_no or attendance.
+ */
+async function getPublicProfile({ user_id, key }: Params) {
+  if (!z.guid().safeParse(user_id).success) return null;
+  const { data } = await createServiceRoleClient()
     .from("profiles")
-    .select("full_name")
-    .eq("id", params.user_id)
-    .eq("personal_qr_key", params.key)
-    .single();
+    .select("full_name, role, avatar_url")
+    .eq("id", user_id)
+    .eq("personal_qr_key", key)
+    .eq("is_staff", true)
+    .maybeSingle();
+  return data;
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const profile = await getPublicProfile(params);
 
   if (!profile) return { title: "Profile Not Found" };
 
   return {
-    title: `${profile.full_name} | CAADS`,
+    title: profile.full_name,
   };
 }
 
-export default async function PublicProfilePage({ params }: { params: { user_id: string, key: string } }) {
-  const supabase = createClient();
-  
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, full_name, role, is_staff, avatar_url") // EXPLICITLY ONLY SELECT PUBLIC FIELDS
-    .eq("id", params.user_id)
-    .eq("personal_qr_key", params.key)
-    .single();
+export default async function PublicProfilePage({ params }: { params: Params }) {
+  const profile = await getPublicProfile(params);
 
-  if (!profile || !profile.is_staff) {
+  if (!profile) {
     notFound();
   }
 
@@ -46,7 +51,7 @@ export default async function PublicProfilePage({ params }: { params: { user_id:
             {/* Avatar */}
             <div className="w-32 h-32 mx-auto rounded-full bg-bg border-4 border-gold/50 flex items-center justify-center overflow-hidden mb-6 shadow-xl">
               {profile.avatar_url ? (
-                <Image
+                <PosterImage
                   src={profile.avatar_url}
                   alt={profile.full_name}
                   fill

@@ -18,10 +18,15 @@ export function StaffBadgeScannerModal({ eventId }: StaffBadgeScannerModalProps)
   const [loading, setLoading] = useState(false);
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  // Goes up on every start and close, so a scanner that finishes starting after
+  // the window was closed knows to switch the camera off again.
+  const sessionRef = useRef(0);
   const containerId = "staff-badge-reader";
 
   useEffect(() => {
+    const session = sessionRef;
     return () => {
+      session.current++;
       if (scannerRef.current && scannerRef.current.isScanning) {
         scannerRef.current.stop().catch(() => {});
       }
@@ -31,8 +36,11 @@ export function StaffBadgeScannerModal({ eventId }: StaffBadgeScannerModalProps)
   const startScanner = async () => {
     setStatusMsg(null);
     setIsScanning(true);
+    const session = ++sessionRef.current;
+    let handled = false; // the camera can report one code several times
 
     setTimeout(async () => {
+      if (session !== sessionRef.current) return;
       try {
         const html5Qrcode = new Html5Qrcode(containerId);
         scannerRef.current = html5Qrcode;
@@ -41,6 +49,8 @@ export function StaffBadgeScannerModal({ eventId }: StaffBadgeScannerModalProps)
           { facingMode: "environment" },
           { fps: 10 },
           async (decodedText) => {
+            if (handled || session !== sessionRef.current) return;
+            handled = true;
             // Temporarily pause camera on scan
             try {
               if (html5Qrcode.isScanning) {
@@ -69,7 +79,9 @@ export function StaffBadgeScannerModal({ eventId }: StaffBadgeScannerModalProps)
           },
           () => {} // Ignore frame errors
         );
+        if (session !== sessionRef.current) await html5Qrcode.stop();
       } catch (err: any) {
+        if (session !== sessionRef.current) return;
         setIsScanning(false);
         setStatusMsg({
           success: false,
@@ -80,6 +92,8 @@ export function StaffBadgeScannerModal({ eventId }: StaffBadgeScannerModalProps)
   };
 
   const closeModal = () => {
+    sessionRef.current++;
+    setLoading(false);
     if (scannerRef.current && scannerRef.current.isScanning) {
       scannerRef.current.stop().catch(() => {});
     }

@@ -5,8 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/auth";
 
 const ReviewSchema = z.object({
-  message: z.string().min(10, "Review must be at least 10 characters."),
-  rating: z.coerce.number().min(1).max(5).optional().or(z.literal("")),
+  message: z.string().min(10, "Review must be at least 10 characters.").max(5000, "Review is too long."),
+  rating: z.coerce.number().int().min(1).max(5).optional().or(z.literal("")),
 });
 
 export type ReviewState = {

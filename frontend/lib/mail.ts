@@ -1,5 +1,4 @@
 import { Resend } from "resend";
-import { createClient } from "@/lib/supabase/server";
 
 // We use service role key for audit logging from server actions to bypass RLS restrictions on logs
 import { createClient as createServiceClient } from "@supabase/supabase-js";
@@ -11,7 +10,16 @@ const resend = resendApiKey ? new Resend(resendApiKey) : null;
 // e.g. "CAADS Club <noreply@mail.caads.in>"
 // If not set, falls back to Resend sandbox (only delivers to verified addresses).
 const FROM_EMAIL =
-  process.env.RESEND_FROM_EMAIL ?? "CAADS Club <onboarding@resend.dev>";
+  process.env.RESEND_FROM_EMAIL || "CAADS Club <onboarding@resend.dev>";
+
+/** Escape user-entered text before placing it in an HTML email. */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 /**
  * Audit log helper that writes directly to mail_log using the Supabase client.
@@ -25,13 +33,14 @@ async function logEmail(recipient: string, subject: string, template: string, me
     // even if the active user role doesn't have insert permissions on mail_log
     const supabase = createServiceClient(supabaseUrl, supabaseServiceKey);
 
-    await supabase.from("mail_log").insert({
+    const { error } = await supabase.from("mail_log").insert({
       recipient,
       subject,
       template,
       metadata,
       sent_at: new Date().toISOString(),
     });
+    if (error) console.error("Failed to write to mail_log", error.message);
   } catch (err) {
     console.error("Failed to write to mail_log", err);
   }
@@ -70,10 +79,9 @@ export async function sendEmail({
   html: string;
   template: string;
   metadata?: any;
-}) {
-  console.log(`[Email Dispatch] To: ${to} | Subject: ${subject} | Template: ${template}`);
-  
-  let resendId = null;
+}): Promise<boolean> {
+  let resendId: string | null = null;
+  let failure: string | null = null;
 
   if (resend) {
     try {
@@ -84,15 +92,19 @@ export async function sendEmail({
         html,
       });
       resendId = response.data?.id || null;
-    } catch (err) {
-      console.error(`Resend API Error for ${to}:`, err);
+      // Resend reports API failures in the result; it does not throw them
+      if (response.error) failure = response.error.message;
+    } catch (err: any) {
+      failure = err?.message || "Unknown error";
     }
+    if (failure) console.error(`[Email] ${template} failed:`, failure);
   } else {
     console.warn("RESEND_API_KEY is not configured. Email sending simulated.");
   }
 
   // Always log the audit trail to mail_log
-  await logEmail(to, subject, template, { ...metadata, resendId, simulated: !resend });
+  await logEmail(to, subject, template, { ...metadata, resendId, simulated: !resend, error: failure });
+  return Boolean(resendId);
 }
 
 // ── Context Email Helpers ─────────────────────────────────────
@@ -102,7 +114,7 @@ export async function sendRegistrationConfirmEmail(to: string, eventTitle: strin
   const html = `
     <h2>You are Registered!</h2>
     <p>Hi there,</p>
-    <p>This email confirms your registration for the upcoming CAADS event: <strong>${eventTitle}</strong>.</p>
+    <p>This email confirms your registration for the upcoming CAADS event: <strong>${escapeHtml(eventTitle)}</strong>.</p>
     <p>Please log in to your dashboard to view the schedule, venue details, and prepare your check-in QR badge.</p>
     <br/>
     <p>Best regards,<br/>CAADS Core Team</p>
@@ -110,17 +122,17 @@ export async function sendRegistrationConfirmEmail(to: string, eventTitle: strin
   await sendEmail({ to, subject, html, template: "registration_confirm", metadata: { eventTitle } });
 }
 
-export async function sendEventReminderEmail(to: string, eventTitle: string, eventDate: string) {
+export async function sendEventReminderEmail(to: string, eventTitle: string, eventDate: string): Promise<boolean> {
   const subject = `Reminder: ${eventTitle} is tomorrow!`;
   const html = `
     <h2>Upcoming Event Reminder</h2>
     <p>Hi there,</p>
-    <p>This is a quick reminder that the event <strong>${eventTitle}</strong> is scheduled for tomorrow (${eventDate}).</p>
+    <p>This is a quick reminder that the event <strong>${escapeHtml(eventTitle)}</strong> is scheduled for tomorrow (${eventDate}).</p>
     <p>Be ready to scan the check-in QR code during the session to register your attendance.</p>
     <br/>
     <p>Best regards,<br/>CAADS Core Team</p>
   `;
-  await sendEmail({ to, subject, html, template: "event_reminder", metadata: { eventTitle, eventDate } });
+  return sendEmail({ to, subject, html, template: "event_reminder", metadata: { eventTitle, eventDate } });
 }
 
 export async function sendAttendanceStatusEmail(to: string, eventTitle: string, status: "approved" | "rejected") {
@@ -128,7 +140,7 @@ export async function sendAttendanceStatusEmail(to: string, eventTitle: string, 
   const html = `
     <h2>Attendance Verdict</h2>
     <p>Hi there,</p>
-    <p>Your attendance claim for <strong>${eventTitle}</strong> has been updated to: <strong style="color: ${status === "approved" ? "green" : "red"}">${status.toUpperCase()}</strong>.</p>
+    <p>Your attendance claim for <strong>${escapeHtml(eventTitle)}</strong> has been updated to: <strong style="color: ${status === "approved" ? "green" : "red"}">${status.toUpperCase()}</strong>.</p>
     <p>Check your Student Dashboard for more details.</p>
     <br/>
     <p>Best regards,<br/>CAADS Core Team</p>
@@ -141,7 +153,7 @@ export async function sendVolunteerInviteEmail(to: string, eventTitle: string, r
   const html = `
     <h2>Volunteer Assignment Request</h2>
     <p>Hi there,</p>
-    <p>You have been invited to serve as a <strong>${role}</strong> for the upcoming event <strong>${eventTitle}</strong>.</p>
+    <p>You have been invited to serve as a <strong>${escapeHtml(role)}</strong> for the upcoming event <strong>${escapeHtml(eventTitle)}</strong>.</p>
     <p>Please log in to your Volunteer Portal to accept or decline the request.</p>
     <br/>
     <p>Best regards,<br/>CAADS Core Team</p>
@@ -154,7 +166,7 @@ export async function sendMeetingMinutesEmail(to: string, meetingTitle: string, 
   const html = `
     <h2>Meeting Minutes Summary</h2>
     <p>Hi there,</p>
-    <p>Below are the refined minutes and action items for the meeting <strong>${meetingTitle}</strong>:</p>
+    <p>Below are the refined minutes and action items for the meeting <strong>${escapeHtml(meetingTitle)}</strong>:</p>
     <hr/>
     <div style="font-family: sans-serif; line-height: 1.6;">
       ${minutesHtml}

@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { format, parseISO } from "date-fns";
+import { formatDateIST, formatTimeIST } from "@/lib/datetime";
 import { Calendar, Plus, Users, ShieldAlert, ArrowLeft, Clock, MapPin } from "lucide-react";
 import ScheduleMeetingForm from "./schedule-meeting-form";
 
@@ -69,11 +69,11 @@ export default async function AdminMeetingsPage() {
                     <div className="flex flex-wrap items-center gap-4 text-xs text-muted mt-1 font-body">
                       <span className="flex items-center gap-1">
                         <Calendar size={12} />
-                        {format(parseISO(meeting.date), "PPP")}
+                        {formatDateIST(meeting.date)}
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock size={12} />
-                        {format(parseISO(meeting.date), "p")}
+                        {formatTimeIST(meeting.date)}
                       </span>
                     </div>
                   </div>
@@ -107,7 +107,7 @@ export default async function AdminMeetingsPage() {
                       {(g.profiles as any)?.full_name || "Anonymous"}
                     </span>
                     <p className="text-[10px] text-muted font-body mt-0.5">
-                      {format(parseISO(g.created_at), "MMM d, yyyy")}
+                      {formatDateIST(g.created_at)}
                     </p>
                   </div>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${g.status === "resolved" ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-red-500/10 text-red-400 border-red-500/20"}`}>

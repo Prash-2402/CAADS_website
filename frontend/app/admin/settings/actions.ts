@@ -73,7 +73,7 @@ export async function updateMarketingSettingsAction(formData: FormData) {
 export async function updateEventVisibilityAction(formData: FormData) {
   await checkAdmin();
 
-  const eventId = z.string().uuid().parse(formData.get("eventId"));
+  const eventId = z.guid().parse(formData.get("eventId"));
   const isPublic = formData.get("isPublic") === "true";
 
   const supabase = createClient();

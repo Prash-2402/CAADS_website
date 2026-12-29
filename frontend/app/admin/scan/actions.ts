@@ -5,6 +5,12 @@ import { getRole, getProfile } from "@/lib/supabase/auth";
 import { revalidatePath } from "next/cache";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { computePeriodsFromISO, buildISTTimestamp } from "@/lib/periods";
+import { checkInWithEventQr, recordCheckIn, syncPendingYellowForm } from "@/lib/attendance";
+import { createServiceRoleClient } from "@/lib/supabase/service";
+import { isPastDate, todayIST } from "@/lib/datetime";
+import { z } from "zod";
+
+const idsSchema = z.object({ eventId: z.guid(), userId: z.guid() });
 
 async function checkLeader() {
   const role = await getRole();
@@ -37,7 +43,9 @@ export async function processScan(eventId: string, qrContent: string) {
   try {
     // checkStaffOrLeader returns the leader's profile — reuse it, no second auth call
     const leader = await checkStaffOrLeader();
-    const supabase = createClient();
+    if (!z.guid().safeParse(eventId).success) {
+      return { success: false, error: "Please select an event first." };
+    }
 
     // Check if the QR code is a personal badge URL
     const match = qrContent.match(/\/id\/([a-f0-9-]{36})\/([a-f0-9-]{36})/i);
@@ -46,63 +54,32 @@ export async function processScan(eventId: string, qrContent: string) {
     }
 
     const [, targetUserId, key] = match;
+    const isLeader = ["core_team", "admin"].includes(leader.role);
+    if (targetUserId === leader.id && !isLeader) {
+      return { success: false, error: "You cannot check yourself in. Ask another staff member to scan your badge." };
+    }
 
-    const { data: profile, error: profileErr } = await supabase
+    // The scanner has been authorised above; volunteers cannot read other
+    // profiles or write attendance through RLS, so the server does it.
+    const { data: profile, error: profileErr } = await createServiceRoleClient()
       .from("profiles")
       .select("id, full_name, personal_qr_key")
       .eq("id", targetUserId)
-      .single();
+      .maybeSingle();
 
     if (profileErr || !profile) {
       return { success: false, error: "User profile not found." };
     }
 
-    if (profile.personal_qr_key !== key) {
+    if (!profile.personal_qr_key || profile.personal_qr_key !== key) {
       return { success: false, error: "QR code key is expired or invalid." };
     }
 
-    const now = new Date();
-    const checkInISO = now.toISOString();
-    const periodsPresent = computePeriodsFromISO(checkInISO);
-
-    const { error: attendanceErr } = await supabase
-      .from("attendance")
-      .upsert(
-        {
-          event_id: eventId,
-          user_id: targetUserId,
-          method: "staff_scan",
-          status: "approved",
-          scanned_by: leader?.id,
-          check_in_time: checkInISO,
-          periods_present: periodsPresent,
-          updated_at: checkInISO,
-        },
-        { onConflict: "event_id,user_id" },
-      );
-
-    if (attendanceErr) {
-      return { success: false, error: attendanceErr.message };
-    }
-
-    // Auto-generate a yellow form if periods were detected
-    if (periodsPresent.length > 0) {
-      await supabase
-        .from("yellow_forms")
-        .upsert(
-          {
-            user_id: targetUserId,
-            event_id: eventId,
-            periods: periodsPresent,
-            method: "staff_scan",
-            status: "pending",
-          },
-          { onConflict: "user_id,event_id" },
-        );
-    }
+    const result = await recordCheckIn(eventId, targetUserId, "staff_scan", leader.id);
+    if (!result.success) return result;
 
     revalidatePath(`/admin/events/${eventId}/attendance`);
-    return { success: true, name: profile.full_name, periods: periodsPresent };
+    return { success: true, name: profile.full_name, periods: result.periods };
   } catch (err: any) {
     return { success: false, error: err.message || "Failed to process scan" };
   }
@@ -122,64 +99,18 @@ export async function claimEventAttendance(eventId: string, qrSecret: string) {
       return { success: false, error: "Authentication required" };
     }
 
-    const { data: event, error: eventErr } = await supabase
-      .from("events")
-      .select("id, qr_secret")
-      .eq("id", eventId)
-      .single();
-
-    if (eventErr || !event) {
+    if (!z.guid().safeParse(eventId).success) {
       return { success: false, error: "Event not found" };
     }
 
-    if (event.qr_secret !== qrSecret) {
-      return { success: false, error: "Invalid QR check-in secret" };
-    }
-
-    // Bypass registration requirement so any logged in student can scan & check in immediately
-    const now = new Date();
-    const checkInISO = now.toISOString();
-    const periodsPresent = computePeriodsFromISO(checkInISO);
-
-    const { error: attendanceErr } = await supabase
-      .from("attendance")
-      .upsert(
-        {
-          event_id: eventId,
-          user_id: user.id,
-          method: "qr_self",
-          status: "approved",
-          check_in_time: checkInISO,
-          periods_present: periodsPresent,
-          updated_at: checkInISO,
-        },
-        { onConflict: "event_id,user_id" },
-      );
-
-    if (attendanceErr) {
-      return { success: false, error: attendanceErr.message };
-    }
-
-    // Auto-generate yellow form
-    if (periodsPresent.length > 0) {
-      await supabase
-        .from("yellow_forms")
-        .upsert(
-          {
-            user_id: user.id,
-            event_id: eventId,
-            periods: periodsPresent,
-            method: "qr_self",
-            status: "pending",
-          },
-          { onConflict: "user_id,event_id" },
-        );
-    }
+    // No registration needed: any signed-in student can scan & check in
+    const result = await checkInWithEventQr(eventId, String(qrSecret), user.id);
+    if (!result.success) return result;
 
     revalidatePath(`/admin/events/${eventId}/attendance`);
     revalidatePath(`/admin/events/${eventId}`);
     revalidatePath("/dashboard");
-    return { success: true, periods: periodsPresent };
+    return { success: true, periods: result.periods };
   } catch (err: any) {
     return { success: false, error: err.message || "Failed to check in" };
   }
@@ -197,6 +128,9 @@ export async function submitSelfClaim(eventId: string) {
     } = await supabase.auth.getUser();
 
     if (!user) return { success: false, error: "Authentication required" };
+    if (!z.guid().safeParse(eventId).success) {
+      return { success: false, error: "Event not found" };
+    }
 
     const rateCheck = await enforceRateLimit({
       action: "attendance_self_claim",
@@ -222,21 +156,32 @@ export async function submitSelfClaim(eventId: string) {
       };
     }
 
-    const { error } = await supabase
-      .from("attendance")
-      .upsert(
-        {
-          event_id: eventId,
-          user_id: user.id,
-          method: "self_claim",
-          status: "pending",
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "event_id,user_id" },
-      );
+    const { data: event } = await supabase
+      .from("events_public")
+      .select("date")
+      .eq("id", eventId)
+      .maybeSingle();
+    if (!event) return { success: false, error: "Event not found" };
+    if (!isPastDate(event.date) && event.date !== todayIST()) {
+      return { success: false, error: "You can only claim attendance once the event has taken place." };
+    }
 
-    if (error) return { success: false, error: error.message };
+    // Insert only: a claim must never overwrite an approved or rejected record
+    const { error } = await supabase.from("attendance").insert({
+      event_id: eventId,
+      user_id: user.id,
+      method: "self_claim",
+      status: "pending",
+    });
 
+    if (error) {
+      if (error.code === "23505") {
+        return { success: false, error: "Your attendance for this event is already on record." };
+      }
+      return { success: false, error: "Failed to submit claim. Please try again." };
+    }
+
+    revalidatePath(`/dashboard/events/${eventId}`);
     revalidatePath("/dashboard");
     return { success: true };
   } catch (err: any) {
@@ -280,20 +225,7 @@ export async function approveAttendanceClaim(eventId: string, userId: string) {
     if (error) return { success: false, error: error.message };
 
     // Auto-generate yellow form based on periods
-    if (periodsPresent.length > 0) {
-      await supabase
-        .from("yellow_forms")
-        .upsert(
-          {
-            user_id: userId,
-            event_id: eventId,
-            periods: periodsPresent,
-            method: "self_claim",
-            status: "pending",
-          },
-          { onConflict: "user_id,event_id" },
-        );
-    }
+    await syncPendingYellowForm(eventId, userId, periodsPresent, "self_claim");
 
     // Send attendance status email
     const { data: event } = await supabase
@@ -371,7 +303,7 @@ export async function rejectAttendanceClaim(eventId: string, userId: string) {
  *
  * @param eventId   The event UUID
  * @param userId    The user UUID
- * @param timeStr   Optional "HH:mm" in IST. If null, uses current time.
+ * @param timeStr   Optional "HH:mm" in IST on the event's date. If null, uses current time.
  */
 export async function manualAddAttendance(
   eventId: string,
@@ -379,16 +311,24 @@ export async function manualAddAttendance(
   timeStr: string | null,
 ) {
   try {
+    const leader = await checkStaffOrLeader();
     await checkLeader();
-    const supabase = createClient();
+    idsSchema.parse({ eventId, userId });
+    if (timeStr && !/^([01]\d|2[0-3]):[0-5]\d$/.test(timeStr)) {
+      return { success: false, error: "Enter a valid time (HH:mm)." };
+    }
+    const supabase = createServiceRoleClient();
 
-    // Build the IST timestamp
-    const todayIST = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Kolkata",
-    }).format(new Date()); // "YYYY-MM-DD"
+    const { data: event } = await supabase
+      .from("events")
+      .select("date")
+      .eq("id", eventId)
+      .maybeSingle();
+    if (!event) return { success: false, error: "Event not found" };
 
+    // A typed time belongs to the day of the event, not the day of data entry
     const checkInISO = timeStr
-      ? buildISTTimestamp(todayIST, timeStr)
+      ? buildISTTimestamp(event.date, timeStr)
       : new Date().toISOString();
 
     const periodsPresent = computePeriodsFromISO(checkInISO);
@@ -399,11 +339,12 @@ export async function manualAddAttendance(
         {
           event_id: eventId,
           user_id: userId,
-          method: "manual" as any,
+          method: "manual",
           status: "approved",
+          scanned_by: leader.id,
           check_in_time: checkInISO,
           periods_present: periodsPresent,
-          updated_at: checkInISO,
+          updated_at: new Date().toISOString(),
         },
         { onConflict: "event_id,user_id" },
       );
@@ -411,20 +352,7 @@ export async function manualAddAttendance(
     if (error) return { success: false, error: error.message };
 
     // Auto-generate yellow form
-    if (periodsPresent.length > 0) {
-      await supabase
-        .from("yellow_forms")
-        .upsert(
-          {
-            user_id: userId,
-            event_id: eventId,
-            periods: periodsPresent,
-            method: "manual" as any,
-            status: "pending",
-          },
-          { onConflict: "user_id,event_id" },
-        );
-    }
+    await syncPendingYellowForm(eventId, userId, periodsPresent, "manual");
 
     revalidatePath(`/admin/events/${eventId}/attendance`);
     return { success: true, periods: periodsPresent };
@@ -439,52 +367,31 @@ export async function manualAddAttendance(
 export async function removeAttendance(eventId: string, userId: string) {
   try {
     await checkLeader();
-    const supabase = createClient();
+    idsSchema.parse({ eventId, userId });
 
-    // 1. Try deleting attendance record via standard client
-    let { error } = await supabase
+    // RLS makes a blocked delete look like success (0 rows, no error), so use
+    // the service role now that the caller is known to be a leader.
+    const supabase = createServiceRoleClient();
+
+    const { error } = await supabase
       .from("attendance")
       .delete()
       .eq("event_id", eventId)
       .eq("user_id", userId);
 
-    // If RLS blocked standard client delete, fallback to service role
-    if (error && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createClient: createServiceClient } = await import("@supabase/supabase-js");
-      const adminSupabase = createServiceClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!
-      );
-      const res = await adminSupabase
-        .from("attendance")
-        .delete()
-        .eq("event_id", eventId)
-        .eq("user_id", userId);
-      error = res.error;
-    }
-
     if (error) {
       return { success: false, error: error.message };
     }
 
-    // 2. Also cleanup any associated yellow forms for this event & user
+    // Also clean up the yellow form for this event & user
     const { error: yfError } = await supabase
       .from("yellow_forms")
       .delete()
       .eq("event_id", eventId)
       .eq("user_id", userId);
 
-    if (yfError && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { createClient: createServiceClient } = await import("@supabase/supabase-js");
-      const adminSupabase = createServiceClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!
-      );
-      await adminSupabase
-        .from("yellow_forms")
-        .delete()
-        .eq("event_id", eventId)
-        .eq("user_id", userId);
+    if (yfError) {
+      return { success: false, error: "Attendance removed, but its yellow form could not be deleted." };
     }
 
     revalidatePath(`/admin/events/${eventId}/attendance`);

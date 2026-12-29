@@ -85,7 +85,7 @@ export default async function DocumentsPage() {
                 <div key={doc.id} className="py-4 first:pt-0 last:pb-0 flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border flex items-center gap-1 ${isEvent ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : "bg-purple-500/10 text-purple-400 border-purple-500/20"}`}>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border flex items-center gap-1 ${isEvent ? "bg-gold/10 text-gold border-gold/30" : "bg-bg-secondary text-ivory border-border-gold"}`}>
                         {isEvent ? <Calendar size={10} /> : <Users size={10} />}
                         {isEvent ? "Event" : "Meeting"}
                       </span>

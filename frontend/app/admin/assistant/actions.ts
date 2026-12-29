@@ -3,7 +3,16 @@
 import { createClient } from "@/lib/supabase/server";
 import { getRole } from "@/lib/supabase/auth";
 
-import { SchemaType } from "@google/generative-ai";
+import { SchemaType, type Content, type Part } from "@google/generative-ai";
+import { z } from "zod";
+
+const askSchema = z.object({
+  history: z.array(z.object({ role: z.enum(["user", "model"]), content: z.string().max(20_000) })).max(200),
+  query: z.string().trim().min(1).max(2_000),
+});
+
+/** How many rounds of function calls one question may use. */
+const MAX_TOOL_ROUNDS = 5;
 
 async function checkLeader() {
   const role = await getRole();
@@ -21,6 +30,9 @@ async function getEventList() {
 }
 
 async function getEventAttendance(eventId: string) {
+  if (!z.guid().safeParse(eventId).success) {
+    return { error: "Not a valid event ID. Call getEventList to find it." };
+  }
   const supabase = createClient();
   const { data } = await supabase.from("attendance").select("status").eq("event_id", eventId);
   
@@ -76,11 +88,28 @@ async function getYellowFormStats() {
   return stats;
 }
 
+async function runTool(name: string, args: any): Promise<unknown> {
+  switch (name) {
+    case "getEventList":
+      return getEventList();
+    case "getEventAttendance":
+      return getEventAttendance(String(args?.eventId ?? ""));
+    case "getVolunteerStatus":
+      return getVolunteerStatus(String(args?.volunteerName ?? ""));
+    case "getYellowFormStats":
+      return getYellowFormStats();
+    default:
+      return { error: `Unknown function: ${name}` };
+  }
+}
+
 // Main assistant query interface
 
-export async function askAssistant(history: { role: string; content: string }[], query: string) {
+/** `history` is the conversation so far, without the new `query`. */
+export async function askAssistant(rawHistory: { role: string; content: string }[], rawQuery: string) {
   try {
     await checkLeader();
+    const { history, query } = askSchema.parse({ history: rawHistory, query: rawQuery });
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
@@ -134,50 +163,42 @@ export async function askAssistant(history: { role: string; content: string }[],
       ],
     });
 
-    const chat = model.startChat({
-      history: history.map((h) => ({
-        role: h.role,
-        parts: [{ text: h.content }],
-      })),
-    });
+    // Gemini requires a conversation to start with a user turn, so leave out the
+    // greeting that the chat window shows first.
+    const firstUserTurn = history.findIndex((h) => h.role === "user");
+    const conversation = firstUserTurn === -1 ? [] : history.slice(firstUserTurn);
 
-    const result = await chat.sendMessage(query);
-    const functionCalls = result.response.functionCalls();
+    // The SDK's chat helper sends function results with the role "function", which
+    // the API no longer accepts, so keep the conversation here.
+    const contents: Content[] = [
+      ...conversation.map((h) => ({ role: h.role, parts: [{ text: h.content }] })),
+      { role: "user", parts: [{ text: query }] },
+    ];
 
-    if (functionCalls && functionCalls.length > 0) {
-      const call = functionCalls[0];
-      const args = call.args as any;
-      let functionResponse: any;
+    let result = await model.generateContent({ contents });
 
-      if (call.name === "getEventList") {
-        functionResponse = await getEventList();
-      } else if (call.name === "getEventAttendance") {
-        functionResponse = await getEventAttendance(args.eventId);
-      } else if (call.name === "getVolunteerStatus") {
-        functionResponse = await getVolunteerStatus(args.volunteerName);
-      } else if (call.name === "getYellowFormStats") {
-        functionResponse = await getYellowFormStats();
-      }
+    // One question can need several lookups, e.g. find the event, then its attendance
+    for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+      const calls = result.response.functionCalls();
+      if (!calls?.length) break;
 
-      // Send the function response back to Gemini to synthesize final model response
-      const followUp = await chat.sendMessage([
-        {
+      const responses: Part[] = await Promise.all(
+        calls.map(async (call) => ({
           functionResponse: {
             name: call.name,
-            response: { result: functionResponse },
+            response: { result: await runTool(call.name, call.args) },
           },
-        },
-      ]);
-
-      return {
-        role: "model",
-        content: followUp.response.text(),
-      };
+        })),
+      );
+      const modelTurn = result.response.candidates?.[0]?.content;
+      if (!modelTurn) break;
+      contents.push(modelTurn, { role: "user", parts: responses });
+      result = await model.generateContent({ contents });
     }
 
     return {
       role: "model",
-      content: result.response.text(),
+      content: result.response.text() || "I could not find an answer to that. Please try rephrasing it.",
     };
   } catch (err: any) {
     return {

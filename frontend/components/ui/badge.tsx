@@ -23,7 +23,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   rejected:
     "bg-red-500/10 text-red-400 border-red-500/30",
   invited:
-    "bg-blue-500/10 text-blue-400 border-blue-500/30",
+    "bg-gold/10 text-gold border-gold/30",
   accepted:
     "bg-green-500/10 text-green-400 border-green-500/30",
   declined:

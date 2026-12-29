@@ -105,7 +105,7 @@ export function VolunteerAttendanceTable({
                       {vol.role || "Event Volunteer"}
                     </td>
                     <td className="py-4 text-muted text-xs">
-                      {vol.expected_duration ? `${vol.expected_duration} hrs` : "Full Event"}
+                      {vol.expected_duration || "Full Event"}
                     </td>
                     <td className="py-4">
                       {att ? (
@@ -118,7 +118,7 @@ export function VolunteerAttendanceTable({
                         </span>
                       ) : (
                         <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border ${
-                          vol.status === "accepted" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" :
+                          vol.status === "accepted" ? "bg-gold/10 text-gold border-gold/30" :
                           vol.status === "declined" ? "bg-red-500/10 text-red-400 border-red-500/20" :
                           "bg-zinc-500/10 text-zinc-400 border-zinc-500/20"
                         }`}>

@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getRole } from "@/lib/supabase/auth";
 import { buildEventMultiSheetExport, buildYellowFormsExport, buildMeetingAttendanceExport } from "@/lib/export/excel";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const paramsSchema = z.object({
+  event_id: z.guid().nullable(),
+  meeting_id: z.guid().nullable(),
+  type: z.enum(["yellow_forms"]).nullable(),
+  scope: z.enum(["full", "students", "volunteers"]),
+});
 
 export async function GET(req: Request) {
   try {
@@ -13,10 +22,16 @@ export async function GET(req: Request) {
     }
 
     const { searchParams } = new URL(req.url);
-    const eventId = searchParams.get("event_id");
-    const meetingId = searchParams.get("meeting_id");
-    const type = searchParams.get("type");
-    const scope = (searchParams.get("scope") || "full") as "full" | "students" | "volunteers";
+    const parsed = paramsSchema.safeParse({
+      event_id: searchParams.get("event_id"),
+      meeting_id: searchParams.get("meeting_id"),
+      type: searchParams.get("type"),
+      scope: searchParams.get("scope") || "full",
+    });
+    if (!parsed.success) {
+      return new NextResponse("Invalid export request parameters.", { status: 400 });
+    }
+    const { event_id: eventId, meeting_id: meetingId, type, scope } = parsed.data;
 
     let buffer: Buffer;
     let filename = "export.xlsx";
@@ -43,6 +58,6 @@ export async function GET(req: Request) {
     });
   } catch (err: any) {
     console.error("Excel Export API Failed:", err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: "The export failed. Please try again." }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
-import { createClient } from "@/lib/supabase/server";
+import { isLeader } from "@/lib/supabase/auth";
+import { createServiceRoleClient } from "@/lib/supabase/service";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import EditEventForm from "./edit-event-form";
 import QrCodeSection from "./qr-code-section";
@@ -16,7 +17,10 @@ export default async function EditEventPage({
 }: {
   params: { id: string };
 }) {
-  const supabase = createClient();
+  // budget, requirements and qr_secret can only be read by the service role, so
+  // check the role here and do not rely on the layout alone.
+  if (!(await isLeader())) redirect("/dashboard");
+  const supabase = createServiceRoleClient();
 
   const { data: event } = await supabase
     .from("events")
@@ -30,12 +34,13 @@ export default async function EditEventPage({
 
   // Generate QR code data URL server-side
   let qrCodeDataUrl = "";
-  const qrSecret = event.qr_secret || event.id;
+  const qrSecret = event.qr_secret || "";
   const origin = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const claimUrl = `${origin}/events/${event.id}/claim?secret=${qrSecret}`;
 
   try {
-    qrCodeDataUrl = await QRCode.toDataURL(claimUrl, {
+    // Without a secret every scan would fail, so show "No QR" until it is rotated
+    if (qrSecret) qrCodeDataUrl = await QRCode.toDataURL(claimUrl, {
       width: 300,
       margin: 2,
       color: {
@@ -68,7 +73,6 @@ export default async function EditEventPage({
           eventDate={event.date}
           eventTime={event.time}
           initialQrDataUrl={qrCodeDataUrl}
-          qrSecret={qrSecret}
         />
       </div>
 

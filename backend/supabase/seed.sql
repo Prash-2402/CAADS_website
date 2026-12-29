@@ -52,8 +52,8 @@ BEGIN
   );
 
   INSERT INTO public.profiles (id, full_name, reg_no, role, is_staff, personal_qr_key)
-  VALUES (v_admin_id, 'Admin User', '2130001', 'admin', true, 'qr-key-admin-001')
-  ON CONFLICT (id) DO UPDATE SET role = 'admin', is_staff = true, reg_no = '2130001', personal_qr_key = 'qr-key-admin-001';
+  VALUES (v_admin_id, 'Admin User', '2130001', 'admin', true, gen_random_uuid()::text)
+  ON CONFLICT (id) DO UPDATE SET role = 'admin', is_staff = true, reg_no = '2130001', personal_qr_key = gen_random_uuid()::text;
 
 
   ------------------------------------------------------------
@@ -80,8 +80,8 @@ BEGIN
   );
 
   INSERT INTO public.profiles (id, full_name, reg_no, role, is_staff, personal_qr_key)
-  VALUES (v_coreteam_id, 'Core Team Lead', '2130002', 'core_team', true, 'qr-key-core-002')
-  ON CONFLICT (id) DO UPDATE SET role = 'core_team', is_staff = true, reg_no = '2130002', personal_qr_key = 'qr-key-core-002';
+  VALUES (v_coreteam_id, 'Core Team Lead', '2130002', 'core_team', true, gen_random_uuid()::text)
+  ON CONFLICT (id) DO UPDATE SET role = 'core_team', is_staff = true, reg_no = '2130002', personal_qr_key = gen_random_uuid()::text;
 
 
   ------------------------------------------------------------
@@ -108,8 +108,8 @@ BEGIN
   );
 
   INSERT INTO public.profiles (id, full_name, reg_no, role, is_staff, personal_qr_key)
-  VALUES (v_vol_lead_id, 'Volunteer Lead', '2130003', 'volunteer', true, 'qr-key-vol-003')
-  ON CONFLICT (id) DO UPDATE SET role = 'volunteer', is_staff = true, reg_no = '2130003', personal_qr_key = 'qr-key-vol-003';
+  VALUES (v_vol_lead_id, 'Volunteer Lead', '2130003', 'volunteer', true, gen_random_uuid()::text)
+  ON CONFLICT (id) DO UPDATE SET role = 'volunteer', is_staff = true, reg_no = '2130003', personal_qr_key = gen_random_uuid()::text;
 
 
   ------------------------------------------------------------
@@ -136,8 +136,8 @@ BEGIN
   );
 
   INSERT INTO public.profiles (id, full_name, reg_no, role, is_staff, personal_qr_key)
-  VALUES (v_volunteer_id, 'Event Volunteer', '2130004', 'volunteer', true, 'qr-key-vol-004')
-  ON CONFLICT (id) DO UPDATE SET role = 'volunteer', is_staff = true, reg_no = '2130004', personal_qr_key = 'qr-key-vol-004';
+  VALUES (v_volunteer_id, 'Event Volunteer', '2130004', 'volunteer', true, gen_random_uuid()::text)
+  ON CONFLICT (id) DO UPDATE SET role = 'volunteer', is_staff = true, reg_no = '2130004', personal_qr_key = gen_random_uuid()::text;
 
 
   ------------------------------------------------------------
@@ -195,4 +195,12 @@ BEGIN
   VALUES (v_student2_id, 'Participant Student', '2130006', 'student', false)
   ON CONFLICT (id) DO UPDATE SET role = 'student', is_staff = false, reg_no = '2130006';
 
+
+  -- Supabase Auth cannot sign in users whose token columns are NULL
+  UPDATE auth.users SET
+    confirmation_token     = coalesce(confirmation_token, ''),
+    recovery_token         = coalesce(recovery_token, ''),
+    email_change           = coalesce(email_change, ''),
+    email_change_token_new = coalesce(email_change_token_new, '')
+  WHERE id IN (v_admin_id, v_coreteam_id, v_vol_lead_id, v_volunteer_id, v_student1_id, v_student2_id);
 END $$;

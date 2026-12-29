@@ -61,7 +61,7 @@ export function ExportExcelModal({ eventId }: ExportExcelModalProps) {
                     <Download size={16} className="text-gold" />
                   </h4>
                   <p className="font-body text-xs text-muted mt-1 leading-relaxed">
-                    Includes 3 separate worksheets: All Students, Yellow Forms, and Assigned Volunteer Duty logs.
+                    Includes 4 worksheets: Registrations, Attendance, Volunteer Duty, and Yellow Forms.
                   </p>
                 </div>
               </a>
@@ -72,13 +72,13 @@ export function ExportExcelModal({ eventId }: ExportExcelModalProps) {
                 onClick={() => setIsOpen(false)}
                 className="flex items-start gap-4 p-4 rounded-xl border border-border-gold/40 bg-bg hover:border-gold hover:bg-gold/5 transition-all group"
               >
-                <div className="p-3 rounded-xl bg-blue-500/15 text-blue-400 group-hover:bg-blue-500 group-hover:text-white transition-colors shrink-0">
+                <div className="p-3 rounded-xl bg-gold/15 text-gold group-hover:bg-gold group-hover:text-bg transition-colors shrink-0">
                   <Users size={22} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h4 className="font-display font-bold text-ivory text-base group-hover:text-gold transition-colors flex items-center justify-between">
                     <span>Students Only Export</span>
-                    <Download size={16} className="text-blue-400" />
+                    <Download size={16} className="text-gold" />
                   </h4>
                   <p className="font-body text-xs text-muted mt-1 leading-relaxed">
                     Filters out event volunteers. Contains student registrations, self-QR check-ins, periods, and student yellow forms.
@@ -92,13 +92,13 @@ export function ExportExcelModal({ eventId }: ExportExcelModalProps) {
                 onClick={() => setIsOpen(false)}
                 className="flex items-start gap-4 p-4 rounded-xl border border-border-gold/40 bg-bg hover:border-gold hover:bg-gold/5 transition-all group"
               >
-                <div className="p-3 rounded-xl bg-purple-500/15 text-purple-400 group-hover:bg-purple-500 group-hover:text-white transition-colors shrink-0">
+                <div className="p-3 rounded-xl bg-gold/15 text-gold group-hover:bg-gold group-hover:text-bg transition-colors shrink-0">
                   <Award size={22} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h4 className="font-display font-bold text-ivory text-base group-hover:text-gold transition-colors flex items-center justify-between">
                     <span>Volunteers Only Export</span>
-                    <Download size={16} className="text-purple-400" />
+                    <Download size={16} className="text-gold" />
                   </h4>
                   <p className="font-body text-xs text-muted mt-1 leading-relaxed">
                     Contains assigned event volunteers, assigned duty roles, expected duration, and duty attendance status.

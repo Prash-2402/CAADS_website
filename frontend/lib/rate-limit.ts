@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { createServiceRoleClient } from "@/lib/supabase/service";
 
 type RateLimitConfig = {
@@ -8,16 +7,10 @@ type RateLimitConfig = {
   windowSeconds: number;
 };
 
-function getClientIp() {
-  const headerStore = headers();
-  const forwardedFor = headerStore.get("x-forwarded-for");
-  if (forwardedFor) {
-    return forwardedFor.split(",")[0]?.trim() ?? "unknown-ip";
-  }
-
-  const realIp = headerStore.get("x-real-ip");
-  return realIp?.trim() || "unknown-ip";
-}
+const UNAVAILABLE = {
+  allowed: false as const,
+  message: "Something went wrong. Please try again in a moment.",
+};
 
 export async function enforceRateLimit({
   action,
@@ -26,8 +19,9 @@ export async function enforceRateLimit({
   windowSeconds,
 }: RateLimitConfig) {
   const serviceSupabase = createServiceRoleClient();
-  const ip = getClientIp();
-  const actorKey = `${userId}:${ip}`;
+  // Every limited action needs a login, so limit per user. Including the IP
+  // would let someone reset their limit by switching networks.
+  const actorKey = userId;
   const windowStart = new Date(Date.now() - windowSeconds * 1000).toISOString();
 
   const { count, error: countError } = await serviceSupabase
@@ -38,12 +32,13 @@ export async function enforceRateLimit({
     .gte("created_at", windowStart);
 
   if (countError) {
-    throw new Error("Unable to validate request rate limit.");
+    console.error("[RateLimit] check failed:", countError.message);
+    return UNAVAILABLE;
   }
 
   if ((count ?? 0) >= maxAttempts) {
     return {
-      allowed: false,
+      allowed: false as const,
       message: "Too many requests. Please wait a few minutes and try again.",
     };
   }
@@ -54,7 +49,8 @@ export async function enforceRateLimit({
   });
 
   if (insertError) {
-    throw new Error("Unable to record request rate limit.");
+    console.error("[RateLimit] insert failed:", insertError.message);
+    return UNAVAILABLE;
   }
 
   return { allowed: true as const };

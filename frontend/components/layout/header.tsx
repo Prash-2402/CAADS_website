@@ -123,7 +123,7 @@ export function Header({ userRole }: HeaderProps) {
       {mobileMenuOpen && (
         <nav
           id="mobile-nav-menu"
-          className="md:hidden absolute top-full left-0 right-0 bg-bg-secondary border-b border-border-gold shadow-lg py-4 px-6 flex flex-col gap-4"
+          className="md:hidden pointer-events-auto absolute top-full left-0 right-0 bg-bg-secondary border-b border-border-gold shadow-lg py-4 px-6 flex flex-col gap-4"
           aria-label="Mobile navigation"
         >
           {navLinks.map((link) => (
@@ -137,17 +137,15 @@ export function Header({ userRole }: HeaderProps) {
             </Link>
           ))}
           
-          {userRole && (
             <div className="pt-2 pointer-events-auto">
               <Link
-                href="/dashboard"
+                href={userRole ? "/dashboard" : "/login"}
                 className="inline-block w-full text-center rounded-xl border border-border-gold px-4 py-3 font-body text-base font-medium text-ivory hover:bg-gold/10 transition-colors"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                Dashboard
+                {userRole ? "Dashboard" : "Portal Login"}
               </Link>
             </div>
-          )}
         </nav>
       )}
     </header>

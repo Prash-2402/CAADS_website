@@ -6,7 +6,7 @@ import { getProfile } from "@/lib/supabase/auth";
 import { revalidatePath } from "next/cache";
 
 const ProfileSchema = z.object({
-  fullName: z.string().min(2, "Name must be at least 2 characters."),
+  fullName: z.string().trim().min(2, "Name must be at least 2 characters.").max(100, "Name is too long."),
 });
 
 export type ProfileState = {

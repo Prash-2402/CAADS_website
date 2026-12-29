@@ -45,7 +45,7 @@ export default function AssistantChat() {
     setMessages(updatedMessages);
 
     startTransition(async () => {
-      const response = await askAssistant(updatedMessages, query);
+      const response = await askAssistant(messages, query);
       setMessages((prev) => [...prev, response as Message]);
     });
   };

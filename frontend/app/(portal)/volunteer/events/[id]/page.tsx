@@ -1,5 +1,6 @@
 import { getProfile } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/service";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
@@ -52,7 +53,8 @@ export default async function AssignmentDetailsPage({ params }: { params: { id: 
   // Fetch coordinator details if invited_by is present
   let coordinator = null;
   if (assignment.invited_by) {
-    const { data: coordData } = await supabase
+    // Volunteers cannot read other profiles, so the server looks up the name only
+    const { data: coordData } = await createServiceRoleClient()
       .from("profiles")
       .select("full_name")
       .eq("id", assignment.invited_by)
@@ -138,6 +140,7 @@ export default async function AssignmentDetailsPage({ params }: { params: { id: 
             <h3 className="font-display font-bold text-lg text-ivory mb-4 border-b border-border-gold/30 pb-2">Your Response</h3>
             <AssignmentActions 
               eventId={event.id} 
+              eventDate={event.date}
               currentStatus={assignment.status} 
             />
           </section>

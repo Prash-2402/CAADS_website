@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { LeaderGate } from "@/components/role-gate";
-import { format } from "date-fns";
+import { formatDateIST, formatTimeIST } from "@/lib/datetime";
 import { Mail } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -39,10 +39,10 @@ export default async function AdminMessagesPage() {
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-muted">
-                    {format(new Date(msg.created_at), "MMM d, yyyy")}
+                    {formatDateIST(msg.created_at)}
                   </p>
                   <p className="text-xs text-muted mt-1">
-                    {format(new Date(msg.created_at), "h:mm a")}
+                    {formatTimeIST(msg.created_at)}
                   </p>
                 </div>
               </div>

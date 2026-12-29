@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { getUserEmail, sendEventReminderEmail } from "@/lib/mail";
-import { format, addDays } from "date-fns";
+import { format, parseISO } from "date-fns";
+import { todayIST } from "@/lib/datetime";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /**
  * Vercel Cron Job — Runs daily to send event reminders 24h before an event starts.
- * Schedule: 0 9 * * * (Every day at 9:00 AM)
+ * Schedule: 0 9 * * * (Every day at 9:00 AM UTC, 2:30 PM IST)
  */
 export async function GET(req: Request) {
   try {
@@ -24,7 +26,7 @@ export async function GET(req: Request) {
     const supabase = createServiceClient(supabaseUrl, supabaseServiceKey);
 
     // Find events happening tomorrow
-    const tomorrowStr = format(addDays(new Date(), 1), "yyyy-MM-dd");
+    const tomorrowStr = todayIST(1);
     
     const { data: events, error: eventsErr } = await supabase
       .from("events")
@@ -34,6 +36,7 @@ export async function GET(req: Request) {
     if (eventsErr) throw new Error(eventsErr.message);
 
     let remindersSent = 0;
+    let remindersFailed = 0;
 
     for (const event of events || []) {
       // Find all registered users for this event
@@ -45,8 +48,9 @@ export async function GET(req: Request) {
       for (const reg of regs || []) {
         const email = await getUserEmail(reg.user_id);
         if (email) {
-          await sendEventReminderEmail(email, event.title, format(new Date(event.date), "PPP"));
-          remindersSent++;
+          const sent = await sendEventReminderEmail(email, event.title, format(parseISO(event.date), "PPP"));
+          if (sent) remindersSent++;
+          else remindersFailed++;
         }
       }
     }
@@ -55,6 +59,7 @@ export async function GET(req: Request) {
       success: true,
       eventsChecked: events?.length || 0,
       remindersSent,
+      remindersFailed,
     });
   } catch (err: any) {
     console.error("Cron Reminder Job failed:", err);

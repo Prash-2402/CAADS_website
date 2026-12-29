@@ -22,14 +22,13 @@ export function SmoothScrollProvider({
       touchMultiplier: 1.5,
     });
 
-    function raf(time: number) {
+    let frame = requestAnimationFrame(function raf(time: number) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-
-    requestAnimationFrame(raf);
+      frame = requestAnimationFrame(raf);
+    });
 
     return () => {
+      cancelAnimationFrame(frame);
       lenis.destroy();
     };
   }, []);

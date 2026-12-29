@@ -58,8 +58,8 @@ export function GeneralAssignmentForm({
       });
 
       if (result.success) {
+        reset(); // clears messages too, so set the success message after it
         setSuccess("Assignment created successfully!");
-        reset();
         // revalidatePath in server action handles the page refresh automatically
       } else {
         setError(result.error || "Failed to create assignment.");

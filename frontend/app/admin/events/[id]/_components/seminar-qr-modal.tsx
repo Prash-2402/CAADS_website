@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useTransition } from "react";
 import { Maximize2, Minimize2, RefreshCw, X, Users, CheckCircle, QrCode } from "lucide-react";
-import { rotateQrSecret } from "@/app/admin/events/actions";
+import { getCheckInCount, rotateQrSecret } from "@/app/admin/events/actions";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 
 type SeminarQrModalProps = {
   eventId: string;
@@ -14,7 +13,6 @@ type SeminarQrModalProps = {
   eventDate?: string | null;
   eventTime?: string | null;
   initialQrDataUrl: string;
-  qrSecret: string;
 };
 
 export function SeminarQrModal({
@@ -25,7 +23,6 @@ export function SeminarQrModal({
   eventDate,
   eventTime,
   initialQrDataUrl,
-  qrSecret,
 }: SeminarQrModalProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -37,22 +34,22 @@ export function SeminarQrModal({
   useEffect(() => {
     if (!isOpen) return;
 
-    const supabase = createClient();
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
 
-    const fetchCheckInCount = async () => {
-      const { count } = await supabase
-        .from("attendance")
-        .select("*", { count: "exact", head: true })
-        .eq("event_id", eventId)
-        .eq("status", "approved");
-      
-      setCheckInCount(count || 0);
+    // Wait for each response before polling again so slow requests never pile up
+    const poll = async () => {
+      const count = await getCheckInCount(eventId).catch(() => null);
+      if (cancelled) return;
+      if (count !== null) setCheckInCount(count);
+      timer = setTimeout(poll, 4000);
     };
+    poll();
 
-    fetchCheckInCount();
-    const interval = setInterval(fetchCheckInCount, 3000);
-
-    return () => clearInterval(interval);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [isOpen, eventId]);
 
   const toggleFullscreen = () => {
@@ -171,7 +168,7 @@ export function SeminarQrModal({
                   How to Register Your Attendance
                 </h3>
                 <p className="font-body text-sm text-muted">
-                  Open your mobile camera or log in to <span className="text-gold font-mono">localhost:3000/login</span> and scan the QR code on screen.
+                  Open your mobile camera or log in to <span className="text-gold font-mono">{window.location.host}/login</span> and scan the QR code on screen.
                 </p>
               </div>
             </div>
@@ -208,7 +205,6 @@ export function SeminarQrModal({
           {/* Footer Bar */}
           <div className="border-t border-border-gold/30 pt-4 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-muted gap-2">
             <span>CAADS Seminar Attendance System • Christ University</span>
-            <span>QR Secret: {qrSecret || "None"}</span>
           </div>
         </div>
       )}

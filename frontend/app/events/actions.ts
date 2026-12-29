@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/auth";
 import { revalidatePath } from "next/cache";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { isPastDate } from "@/lib/datetime";
+import { z } from "zod";
 
 export type ActionState = {
   error?: string;
@@ -19,6 +21,10 @@ export async function registerForEventAction(
 
   if (!profile) {
     return { error: "You must be logged in to register." };
+  }
+
+  if (!z.guid().safeParse(eventId).success) {
+    return { error: "Event not found or not open for registration." };
   }
 
   // Rate-limit: max 5 event registrations per 10 minutes per user/IP
@@ -37,12 +43,16 @@ export async function registerForEventAction(
   // Check if event exists and is public
   const { data: event, error: eventError } = await supabase
     .from("events_public")
-    .select("id, title")
+    .select("id, title, date")
     .eq("id", eventId)
     .single();
 
   if (eventError || !event) {
     return { error: "Event not found or not open for registration." };
+  }
+
+  if (isPastDate(event.date)) {
+    return { error: "This event has ended, so registration is closed." };
   }
 
   // Insert registration

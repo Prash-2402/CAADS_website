@@ -1,8 +1,15 @@
-import { marketingData } from "@/data/marketing";
+import { getSiteSettings } from "@/lib/site-settings";
 import { BrainCircuit, Target, CheckCircle2, Award } from "lucide-react";
 
-export function About() {
-  const { title, inauguration, mission, vision, objectives } = marketingData.about;
+/** Content is editable at /admin/settings; falls back to data/marketing.ts. */
+export async function About() {
+  const {
+    about_title: title,
+    about_inauguration: inauguration,
+    mission,
+    vision,
+    objectives,
+  } = await getSiteSettings();
 
   return (
     <section id="about" className="py-24 bg-bg-secondary relative">

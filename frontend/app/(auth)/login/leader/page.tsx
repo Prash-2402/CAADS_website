@@ -1,19 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "../login-form";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Leader Sign In",
   description: "Sign in to the CAADS leader / admin panel.",
 };
 
-export default async function LeaderLoginPage() {
-  // Always clear any existing session when any login page is loaded.
-  // Prevents a student/volunteer cookie from silently surviving into this portal.
-  const supabase = createClient();
-  await supabase.auth.signOut();
-
+export default function LeaderLoginPage() {
   return (
     <div className="space-y-6">
       <div>

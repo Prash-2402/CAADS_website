@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { safeNextPath } from "@/lib/safe-redirect";
 
 /**
  * Auth callback route — handles the email confirmation redirect from Supabase.
@@ -9,7 +10,7 @@ import { NextResponse } from "next/server";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/dashboard";
+  const next = safeNextPath(searchParams.get("next"), "/dashboard");
 
   if (code) {
     const supabase = createClient();

@@ -8,14 +8,11 @@ export const metadata = {
 export default async function ScanPage() {
   const supabase = createClient();
 
-  // Fetch events happening today or recently to show in dropdown
-  const today = new Date().toISOString().split("T")[0];
-
   const { data: events } = await supabase
     .from("events")
     .select("id, title, date")
     .order("date", { ascending: false })
-    .limit(10); // Show recent 10 events for check-in
+    .limit(100); // newest first; future events must not push today's off the list
 
   return (
     <div className="max-w-4xl space-y-8">

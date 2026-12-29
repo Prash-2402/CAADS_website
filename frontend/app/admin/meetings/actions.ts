@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getRole } from "@/lib/supabase/auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { fromISTInputValue } from "@/lib/datetime";
 
 const meetingSchema = z.object({
   title: z.string().min(2, "Title must be at least 2 characters"),
@@ -39,7 +40,7 @@ export async function createMeeting(prevState: any, formData: FormData) {
       .from("meetings")
       .insert({
         title: validated.title,
-        date: new Date(validated.date).toISOString(),
+        date: fromISTInputValue(validated.date),
         agenda: validated.agenda,
         created_by: user?.id,
       })

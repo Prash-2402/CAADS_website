@@ -16,7 +16,7 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, MapPin, Clock, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
+import { PosterImage } from "@/components/ui/poster-image";
 import { cn } from "@/lib/utils";
 import type { EventPublic } from "@/types/database";
 
@@ -72,7 +72,7 @@ export function CalendarView({ events }: CalendarViewProps) {
           {/* Prominent Poster Photo background */}
           {dayEvents.length > 0 && dayEvents[0]?.poster_url ? (
             <div className="absolute inset-0 z-0 overflow-hidden group-hover:scale-105 transition-transform duration-300">
-              <Image
+              <PosterImage
                 src={dayEvents[0].poster_url}
                 alt={dayEvents[0].title}
                 fill
@@ -141,7 +141,7 @@ export function CalendarView({ events }: CalendarViewProps) {
                     <div key={evt.id} className="bg-bg-secondary border border-border-gold rounded-xl overflow-hidden hover:border-gold transition-colors flex flex-col sm:flex-row">
                       {evt.poster_url && (
                         <div className="relative w-full sm:w-44 h-48 sm:h-auto shrink-0 bg-gold/10 border-b sm:border-b-0 sm:border-r border-border-gold/30">
-                          <Image
+                          <PosterImage
                             src={evt.poster_url}
                             alt={evt.title}
                             fill
@@ -190,7 +190,7 @@ export function CalendarView({ events }: CalendarViewProps) {
     days = [];
   }
 
-  const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] // weeks start on Monday (weekStartsOn: 1);
 
   return (
     <div className="w-full">
@@ -202,12 +202,14 @@ export function CalendarView({ events }: CalendarViewProps) {
         <div className="flex gap-2">
           <button 
             onClick={prevMonth}
+            aria-label="Previous month"
             className="p-2 rounded-lg bg-bg-secondary border border-border-gold text-ivory hover:text-gold hover:border-gold transition-colors"
           >
             <ChevronLeft size={20} />
           </button>
           <button 
             onClick={nextMonth}
+            aria-label="Next month"
             className="p-2 rounded-lg bg-bg-secondary border border-border-gold text-ivory hover:text-gold hover:border-gold transition-colors"
           >
             <ChevronRight size={20} />

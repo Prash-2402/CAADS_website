@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "./login-form";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Student Sign In",
   description: "Sign in to the CAADS student portal.",
 };
 
-export default async function LoginPage() {
-  // Always clear any existing session when the login page is loaded.
-  // This prevents a previous role's cookie from silently resuming.
-  const supabase = createClient();
-  await supabase.auth.signOut();
+// loginAction replaces any existing session, so merely opening (or prefetching)
+// this page must not sign the user out.
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: { next?: string; error?: string };
+}) {
+  const notice =
+    searchParams.error === "confirmation_failed"
+      ? "That confirmation link is invalid or has expired. Try signing in, or sign up again."
+      : undefined;
 
   return (
     <div className="space-y-6">
@@ -25,7 +30,7 @@ export default async function LoginPage() {
         </p>
       </div>
 
-      <LoginForm portal="student" />
+      <LoginForm portal="student" next={searchParams.next} notice={notice} />
 
       <p className="text-center font-body text-sm text-muted">
         Don&apos;t have an account?{" "}

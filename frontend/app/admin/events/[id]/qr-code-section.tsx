@@ -55,7 +55,7 @@ export default function QrCodeSection({
         </div>
       ) : (
         <div className="w-64 h-64 rounded-2xl border border-dashed border-border-gold/30 bg-bg flex items-center justify-center text-muted text-sm font-body">
-          No QR generated
+          No QR yet. Click &quot;Rotate Secret&quot; to create one.
         </div>
       )}
 

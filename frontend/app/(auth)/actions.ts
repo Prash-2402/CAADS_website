@@ -1,3 +1,4 @@
+
 "use server";
 
 import { redirect } from "next/navigation";
@@ -5,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isAllowedEmail } from "@/lib/supabase/auth";
+import { safeNextPath } from "@/lib/safe-redirect";
 
 // Portals and the DB roles that are allowed to use them
 const PORTAL_ROLES: Record<string, string[]> = {
@@ -19,6 +21,13 @@ const PORTAL_REDIRECT: Record<string, string> = {
   volunteer: "/volunteer",
   leader: "/admin",
 };
+
+/** supabase-js reports server and network failures with the message "{}". */
+function readableAuthError(error: { message?: string }): string {
+  return error.message && error.message !== "{}"
+    ? error.message
+    : "The sign-in service is unavailable right now. Please try again in a few minutes.";
+}
 
 const LoginSchema = z.object({
   email: z.string().email("Enter a valid email address."),
@@ -46,7 +55,7 @@ export async function loginAction(
   try {
     const raw = {
       email: formData.get("email"),
-      usn: formData.get("usn"),
+      usn: formData.get("usn") ?? undefined,
       password: formData.get("password"),
       portal: formData.get("portal") ?? "student",
     };
@@ -58,7 +67,8 @@ export async function loginAction(
     }
 
     const { email, usn, password, portal } = parsed.data;
-    redirectTo = PORTAL_REDIRECT[portal] ?? "/dashboard";
+    // Return the user to where they came from (e.g. a scanned event QR link)
+    redirectTo = safeNextPath(formData.get("next"), PORTAL_REDIRECT[portal] ?? "/dashboard");
 
     // Enforce Christ Email domain
     if (!isAllowedEmail(email)) {
@@ -74,7 +84,8 @@ export async function loginAction(
     // Always sign out any previous session first — this is the core fix.
     // Without this, a cached volunteer session cookie would survive into the
     // leader portal even after the user submits fresh leader credentials.
-    await supabase.auth.signOut();
+    // "local" clears this browser only, not the user's other devices.
+    await supabase.auth.signOut({ scope: "local" });
 
     const { data: authData, error } = await supabase.auth.signInWithPassword({
       email,
@@ -92,7 +103,7 @@ export async function loginAction(
             "Email not confirmed. Please check your inbox for the confirmation link.",
         };
       }
-      return { error: String(rawMsg) };
+      return { error: readableAuthError(error) };
     }
 
     if (authData?.user) {
@@ -102,8 +113,13 @@ export async function loginAction(
         .eq("id", authData.user.id)
         .single();
 
+      if (!profile) {
+        await supabase.auth.signOut({ scope: "local" });
+        return { error: "Your account has no profile yet. Please contact the core team." };
+      }
+
       // Verify USN matches if provided (case-insensitive for safety)
-      if (usn && usn.trim() && profile && profile.reg_no && profile.reg_no !== usn.trim().toUpperCase()) {
+      if (usn?.trim() && profile.reg_no && profile.reg_no.toUpperCase() !== usn.trim().toUpperCase()) {
         await supabase.auth.signOut();
         return {
           error:
@@ -114,7 +130,7 @@ export async function loginAction(
       // Verify the user's role is allowed on the requested portal.
       // If not, sign them out immediately so no session cookie persists.
       const allowedRoles = PORTAL_ROLES[portal] ?? [];
-      if (profile && !allowedRoles.includes(profile.role)) {
+      if (!allowedRoles.includes(profile.role)) {
         await supabase.auth.signOut();
         const portalLabel =
           portal === "leader"
@@ -134,12 +150,7 @@ export async function loginAction(
       throw err;
     }
     console.error("Auth login exception:", err);
-    return {
-      error:
-        err?.message ||
-        String(err) ||
-        "An error occurred while communicating with the authentication server.",
-    };
+    return { error: readableAuthError({}) };
   }
 
   revalidatePath("/", "layout");
@@ -220,14 +231,22 @@ export async function signupAction(
       if (error.message.toLowerCase().includes("already registered")) {
         return { error: "An account with this email already exists." };
       }
-      return { error: error.message || "Something went wrong. Please try again." };
+      // Status 500 means the profile trigger failed, almost always because reg_no
+      // is already taken. (supabase-js gives "{}" as the message of a 5xx error.)
+      if (error.status === 500 || error.message.toLowerCase().includes("database error saving new user")) {
+        return {
+          error:
+            "Could not create the account. This register number may already be in use. If it is yours, contact the core team.",
+        };
+      }
+      return { error: readableAuthError(error) };
     }
 
     // Return success — user must verify email before logging in
     return { success: true };
   } catch (err: any) {
     console.error("Auth signup exception:", err);
-    return { error: err?.message || String(err) || "An error occurred during account creation." };
+    return { error: readableAuthError({}) };
   }
 }
 

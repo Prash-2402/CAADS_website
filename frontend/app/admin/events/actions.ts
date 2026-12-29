@@ -6,6 +6,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+// Either a web address or an image resized in the browser by PosterImagePicker
+const posterSchema = z
+  .string()
+  .max(900_000, "Poster image is too large. Please choose a smaller one.")
+  .regex(
+    /^(https:\/\/\S+|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/,
+    "Poster must be an https:// image link or an uploaded image",
+  );
+
 const eventSchema = z.object({
   title: z.string().min(2, "Title must be at least 2 characters"),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format"),
@@ -13,7 +22,7 @@ const eventSchema = z.object({
   speaker: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
   venue: z.string().optional().nullable(),
-  poster_url: z.string().url("Must be a valid URL").or(z.string().length(0)).optional().nullable(),
+  poster_url: posterSchema.nullable().optional(),
   budget: z.preprocess((val) => (val === "" ? null : Number(val)), z.number().nonnegative().nullable().optional()),
   requirements: z.string().optional().nullable(),
   is_public: z.boolean().default(false),
@@ -49,7 +58,7 @@ export async function createEvent(prevState: any, formData: FormData) {
 
     const validated = eventSchema.parse(rawData);
 
-    const { data: newEvent, error } = await supabase
+    const { error } = await supabase
       .from("events")
       .insert({
         title: validated.title,
@@ -59,14 +68,12 @@ export async function createEvent(prevState: any, formData: FormData) {
         description: validated.description || null,
         venue: validated.venue || null,
         poster_url: validated.poster_url || null,
-        budget: validated.budget || null,
+        budget: validated.budget ?? null,
         requirements: validated.requirements || null,
         is_public: validated.is_public,
         qr_secret: crypto.randomUUID(),
         created_by: user?.id,
-      })
-      .select()
-      .single();
+      });
 
     if (error) {
       return { success: false, error: error.message };
@@ -114,7 +121,7 @@ export async function updateEvent(id: string, prevState: any, formData: FormData
         description: validated.description || null,
         venue: validated.venue || null,
         poster_url: validated.poster_url || null,
-        budget: validated.budget || null,
+        budget: validated.budget ?? null,
         requirements: validated.requirements || null,
         is_public: validated.is_public,
         updated_at: new Date().toISOString(),
@@ -161,9 +168,24 @@ export async function rotateQrSecret(id: string) {
   }
 }
 
+/** Live number of approved check-ins, polled by the projected QR screen. */
+export async function getCheckInCount(eventId: string): Promise<number | null> {
+  try {
+    await checkLeader();
+    const { count, error } = await createClient()
+      .from("attendance")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .eq("status", "approved");
+    return error ? null : (count ?? 0);
+  } catch {
+    return null;
+  }
+}
+
 const volunteerAssignmentSchema = z.object({
-  eventId: z.string().uuid(),
-  userId: z.string().uuid(),
+  eventId: z.guid(),
+  userId: z.guid(),
   role: z.string().min(2, "Role must be specified"),
   expectedDuration: z.string().min(1, "Expected duration must be specified"),
 });
@@ -259,19 +281,11 @@ export async function completeVolunteerAssignment(eventId: string, userId: strin
 
     const { error: updateErr } = await supabase
       .from("volunteer_assignments")
-      .update({ status: "completed" as any })
+      .update({ status: "completed" })
       .eq("event_id", eventId)
       .eq("user_id", userId);
 
-    if (updateErr) {
-      const { error: deleteErr } = await supabase
-        .from("volunteer_assignments")
-        .delete()
-        .eq("event_id", eventId)
-        .eq("user_id", userId);
-
-      if (deleteErr) return { success: false, error: deleteErr.message };
-    }
+    if (updateErr) return { success: false, error: updateErr.message };
 
     revalidatePath(`/admin/events/${eventId}/volunteers`);
     revalidatePath("/volunteer");

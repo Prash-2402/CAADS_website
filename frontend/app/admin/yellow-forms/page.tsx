@@ -20,7 +20,7 @@ export default async function YellowFormsHubPage() {
       periods,
       status,
       created_at,
-      profiles (
+      profiles!yellow_forms_user_id_fkey (
         full_name,
         reg_no
       ),

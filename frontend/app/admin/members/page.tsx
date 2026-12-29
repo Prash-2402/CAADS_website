@@ -14,14 +14,16 @@ export default async function AdminMembersPage({
 }) {
   const supabase = createClient();
   const query = searchParams?.q?.trim() || "";
+  // These characters have a special meaning in a PostgREST filter
+  const safeQuery = query.replace(/[,()"\\%*]/g, " ").trim();
 
   let membersQuery = supabase
     .from("profiles")
     .select("id, full_name, reg_no, role, is_staff")
     .order("full_name", { ascending: true });
 
-  if (query) {
-    membersQuery = membersQuery.or(`full_name.ilike.%${query}%,reg_no.ilike.%${query}%`);
+  if (safeQuery) {
+    membersQuery = membersQuery.or(`full_name.ilike.%${safeQuery}%,reg_no.ilike.%${safeQuery}%`);
   }
 
   const { data: members } = await membersQuery;

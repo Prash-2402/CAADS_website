@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { sessionCookieOptions } from "@/lib/supabase/cookie-options";
 import type { Database } from "@/types/database";
 
 /**
@@ -15,6 +16,7 @@ export function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     key,
     {
+      cookieOptions: sessionCookieOptions,
       cookies: {
         getAll() {
           return cookieStore.getAll();

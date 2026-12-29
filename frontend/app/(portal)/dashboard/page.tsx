@@ -5,6 +5,7 @@ import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { Calendar, CheckCircle2, Clock, XCircle, FileText, QrCode } from "lucide-react";
 import type { Metadata } from "next";
+import { isPastDate } from "@/lib/datetime";
 import { StudentQrScannerModal } from "./_components/student-qr-scanner-modal";
 import { QrBadgeViewer } from "./profile/_components/qr-badge-viewer";
 
@@ -94,7 +95,7 @@ export default async function DashboardPage() {
             const eventDate = parseISO(event.date);
             const attendanceStatus = attendanceMap.get(event.id);
             const yellowForm = yellowFormMap.get(event.id);
-            const isPastEvent = eventDate < new Date(new Date().setHours(0, 0, 0, 0));
+            const isPastEvent = isPastDate(event.date);
 
             return (
               <div key={reg.id} className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-xl border border-border-gold/30 bg-bg hover:border-gold/50 transition-colors">
@@ -125,6 +126,10 @@ export default async function DashboardPage() {
                   ) : attendanceStatus === 'pending' ? (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 text-xs font-semibold">
                       <Clock size={14} /> Pending Approval
+                    </span>
+                  ) : attendanceStatus === 'rejected' ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-semibold">
+                      <XCircle size={14} /> Rejected
                     </span>
                   ) : isPastEvent ? (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-semibold">

@@ -18,10 +18,10 @@ export default async function AdminPage() {
     { count: volunteersCount },
     { data: recentEvents }
   ] = await Promise.all([
-    supabase.from("events").select("*", { count: "exact", head: true }),
-    supabase.from("event_registrations").select("*", { count: "exact", head: true }),
-    supabase.from("yellow_forms").select("*", { count: "exact", head: true }).eq("status", "pending"),
-    supabase.from("profiles").select("*", { count: "exact", head: true }).in("role", ["volunteer", "core_team", "admin"]),
+    supabase.from("events").select("id", { count: "exact", head: true }),
+    supabase.from("event_registrations").select("id", { count: "exact", head: true }),
+    supabase.from("yellow_forms").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).in("role", ["volunteer", "core_team", "admin"]),
     supabase.from("events").select("id, title, date, venue, is_public").order("date", { ascending: false }).limit(5)
   ]);
 

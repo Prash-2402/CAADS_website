@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Edit2, X, Check, Clock, Calendar, ShieldCheck, Tag } from "lucide-react";
 import { updateAttendanceRecord } from "../actions";
 import { sortPeriods } from "@/lib/periods";
+import { toISTInputValue } from "@/lib/datetime";
 
 interface EditAttendanceModalProps {
   eventId: string;
@@ -38,11 +39,9 @@ export function EditAttendanceModal({
   >(currentAttendance?.method || "manual");
 
   // Format check-in time for datetime-local input
-  const initialTime = currentAttendance?.check_in_time
-    ? new Date(currentAttendance.check_in_time).toISOString().slice(0, 16)
-    : new Date().toISOString().slice(0, 16);
-
-  const [checkInTime, setCheckInTime] = useState(initialTime);
+  const [checkInTime, setCheckInTime] = useState(() =>
+    toISTInputValue(currentAttendance?.check_in_time)
+  );
   const [periods, setPeriods] = useState<string[]>(
     currentAttendance?.periods_present || []
   );
@@ -53,11 +52,7 @@ export function EditAttendanceModal({
   const handleOpen = () => {
     setStatus(currentAttendance?.status || "approved");
     setMethod(currentAttendance?.method || "manual");
-    setCheckInTime(
-      currentAttendance?.check_in_time
-        ? new Date(currentAttendance.check_in_time).toISOString().slice(0, 16)
-        : new Date().toISOString().slice(0, 16)
-    );
+    setCheckInTime(toISTInputValue(currentAttendance?.check_in_time));
     setPeriods(sortPeriods(currentAttendance?.periods_present));
     setError("");
     setIsOpen(true);
@@ -189,7 +184,7 @@ export function EditAttendanceModal({
               {/* Check-In Time */}
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-ivory uppercase tracking-wider">
-                  Check-In Date & Time
+                  Check-In Date & Time (IST)
                 </label>
                 <input
                   type="datetime-local"

@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { LeaderGate } from "@/components/role-gate";
-import { format } from "date-fns";
+import { formatDateTimeIST } from "@/lib/datetime";
 import { Star } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -43,7 +43,7 @@ export default async function AdminReviewsPage() {
                     {review.profiles?.full_name || "Anonymous"}
                   </h3>
                   <p className="text-xs text-muted">
-                    {format(new Date(review.created_at), "MMM d, yyyy 'at' h:mm a")}
+                    {formatDateTimeIST(review.created_at)}
                   </p>
                 </div>
                 {review.rating && (

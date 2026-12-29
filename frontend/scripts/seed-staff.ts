@@ -24,6 +24,15 @@ if (!supabaseUrl || !supabaseKey) {
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function main() {
+  // This script DELETES EVERY ACCOUNT, and with them all registrations and attendance.
+  if (process.argv[2] !== "--delete-all-users") {
+    console.error(
+      `Refusing to run: this deletes every user in ${supabaseUrl}.\n` +
+        "If that is really what you want, run it again with --delete-all-users",
+    );
+    process.exit(1);
+  }
+
   console.log("Fetching existing profiles to find user IDs...");
   const { data: profiles, error: listError } = await supabase.from("profiles").select("id");
   if (listError) throw listError;
@@ -40,7 +49,7 @@ async function main() {
 
   const staffToCreate = [
     {
-      email: "admin@gmail.com",
+      email: "admin@christuniversity.in",
       password: "Password123!",
       user_metadata: {
         full_name: "Admin User",
@@ -49,7 +58,7 @@ async function main() {
       },
     },
     {
-      email: "coreteam@gmail.com",
+      email: "coreteam@christuniversity.in",
       password: "Password123!",
       user_metadata: {
         full_name: "Core Team Lead",
@@ -58,7 +67,7 @@ async function main() {
       },
     },
     {
-      email: "vol1@gmail.com",
+      email: "vol1@christuniversity.in",
       password: "Password123!",
       user_metadata: {
         full_name: "Volunteer One",
@@ -67,7 +76,7 @@ async function main() {
       },
     },
     {
-      email: "vol2@gmail.com",
+      email: "vol2@christuniversity.in",
       password: "Password123!",
       user_metadata: {
         full_name: "Volunteer Two",
@@ -83,10 +92,19 @@ async function main() {
       email: staff.email,
       password: staff.password,
       email_confirm: true,
-      user_metadata: staff.user_metadata,
+      user_metadata: { full_name: staff.user_metadata.full_name, reg_no: staff.user_metadata.reg_no },
     });
     if (error) {
       console.error(`Error creating ${staff.email}:`, error.message);
+      continue;
+    }
+    // Signup always creates a student; the service role then sets the real role
+    const { error: roleError } = await supabase
+      .from("profiles")
+      .update({ role: staff.user_metadata.assigned_role, is_staff: true })
+      .eq("id", data.user.id);
+    if (roleError) {
+      console.error(`Error setting role for ${staff.email}:`, roleError.message);
     } else {
       console.log(`Created ${staff.email} (${staff.user_metadata.assigned_role})`);
     }

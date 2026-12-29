@@ -1,4 +1,5 @@
-import { claimEventAttendance } from "@/app/admin/scan/actions";
+import { checkInWithEventQr } from "@/lib/attendance";
+import { z } from "zod";
 import Link from "next/link";
 import { CheckCircle2, XCircle, LayoutDashboard } from "lucide-react";
 import { getProfile } from "@/lib/supabase/auth";
@@ -30,7 +31,9 @@ export default async function ClaimAttendancePage({
             </p>
           </div>
           <Link
-            href={`/login?redirectTo=/events/${params.id}/claim?secret=${searchParams.secret || ""}`}
+            href={`/login?next=${encodeURIComponent(
+              `/events/${params.id}/claim?secret=${encodeURIComponent(searchParams.secret || "")}`,
+            )}`}
             className="block w-full py-3 rounded-xl bg-gold text-bg font-semibold hover:bg-gold-bright transition-colors text-sm"
           >
             Log In &amp; Check In
@@ -40,8 +43,9 @@ export default async function ClaimAttendancePage({
     );
   }
 
-  const secret = searchParams.secret || "";
-  const res = await claimEventAttendance(params.id, secret);
+  const res = z.guid().safeParse(params.id).success
+    ? await checkInWithEventQr(params.id, String(searchParams.secret || ""), profile.id)
+    : ({ success: false, error: "Event not found" } as const);
 
   return (
     <div className="min-h-screen bg-bg flex items-center justify-center p-4">
@@ -57,7 +61,7 @@ export default async function ClaimAttendancePage({
           <p className="font-body text-sm text-muted">
             {res.success
               ? "Your attendance has been registered and verified successfully."
-              : res.error || "An error occurred during verification."}
+              : res.error}
           </p>
         </div>
 

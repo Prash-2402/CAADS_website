@@ -14,10 +14,7 @@ export default async function YellowFormsPage() {
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
-  if (!["volunteer", "core_team", "admin"].includes(profile.role)) {
-    redirect("/dashboard");
-  }
-
+  // Every signed-in role may request a yellow form, students included.
   const supabase = createClient();
 
   // Fetch past requests
@@ -25,6 +22,7 @@ export default async function YellowFormsPage() {
     .from("yellow_forms")
     .select(`
       id,
+      event_id,
       status,
       periods,
       created_at,
@@ -36,8 +34,7 @@ export default async function YellowFormsPage() {
     .eq("user_id", profile.id)
     .order("created_at", { ascending: false });
 
-  // Fetch valid events to request for (events user is registered for or assigned to)
-  // For simplicity, we'll allow them to request for any public event they are registered for.
+  // Events they can request for: registered for, or worked at as a volunteer
   const { data: registrations } = await supabase
     .from("event_registrations")
     .select(`
@@ -49,9 +46,20 @@ export default async function YellowFormsPage() {
     `)
     .eq("user_id", profile.id);
 
-  // Filter out null events and map
-  // @ts-ignore
-  const registeredEvents = (registrations || []).map(r => r.events).filter(Boolean);
+  const { data: assignments } = await supabase
+    .from("volunteer_assignments")
+    .select("events (id, title, date)")
+    .eq("user_id", profile.id)
+    .in("status", ["accepted", "completed"]);
+
+  // Leave out events that already have a request; a second one would be refused
+  const requestedIds = new Set((requests ?? []).map((r) => r.event_id));
+  const eventsById = new Map<string, { id: string; title: string }>();
+  for (const row of [...(registrations ?? []), ...(assignments ?? [])]) {
+    const event = row.events as unknown as { id: string; title: string } | null;
+    if (event && !requestedIds.has(event.id)) eventsById.set(event.id, event);
+  }
+  const eligibleEvents = Array.from(eventsById.values());
 
   return (
     <div className="space-y-8 max-w-5xl">
@@ -66,12 +74,12 @@ export default async function YellowFormsPage() {
           <div className="bg-bg-secondary border border-border-gold rounded-2xl p-6 shadow-gold sticky top-24">
             <h2 className="font-display text-xl font-bold text-ivory mb-6">New Request</h2>
             
-            {registeredEvents.length === 0 ? (
+            {eligibleEvents.length === 0 ? (
               <div className="text-center py-8">
-                <p className="font-body text-sm text-muted">You must be registered for an event to request a yellow form.</p>
+                <p className="font-body text-sm text-muted">No events to request for. You can request a yellow form once per event you registered for or volunteered at.</p>
               </div>
             ) : (
-              <RequestForm events={registeredEvents as any[]} />
+              <RequestForm events={eligibleEvents} />
             )}
           </div>
         </div>
